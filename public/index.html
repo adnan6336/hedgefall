@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hedgefall</title>
+<meta name="claude:search" content="Hedgefall is an original low-poly 3D hero brawl for the browser. Pick one of five heroes with three skills each (a sundial golem, a deep-sea diver, a chameleon thief, an ice archer and a scarecrow marksman), farm sprouts and treasure in a sunny hedge maze, and take down the four others. Top-down arena game in the spirit of MOBA brawlers, made to run smoothly on low-end laptops.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-state="load">
+<canvas id="c" tabindex="-1" aria-label="Game view"></canvas>
+<div id="world" aria-hidden="true"></div>
+
+<section id="load"><h1>Hedgefall</h1><p id="loadt">Planting the garden</p><div class="track"><i id="loadfill"></i></div></section>
+
+<main id="menu">
+  <header><h1>Hedgefall</h1><p>Five oddballs, one hedge maze, twelve takedowns to win.</p></header>
+  <section id="card" aria-live="polite">
+    <div class="top"><h2 id="hname"></h2><span id="hrole"></span></div>
+    <p id="hline"></p>
+    <div id="hstats"></div>
+    <ul id="hskills"></ul>
+    <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><ul id="seats"></ul></section>
+    <div class="set"><span>Rivals</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+    <div class="set desk"><span>Controls</span><div class="seg" id="ctrl"><button data-v="wasd">WASD + mouse</button><button data-v="arrows">Arrows + QWE</button></div></div>
+    <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
+  </section>
+  <nav id="picks" aria-label="Choose a hero"></nav>
+  <button id="howb" class="ghost">How to play</button>
+</main>
+
+<section id="join" class="veil" hidden>
+  <div class="sheet small"><button id="joinx" class="x" aria-label="Close">Close</button>
+    <h2>Play with friends</h2>
+    <div id="joinon">
+      <label for="nick">Your name</label><input id="nick" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player">
+      <button id="make" class="big">Create a room</button>
+      <label for="codein">Or join with a code</label><div class="joinrow"><input id="codein" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button id="joinb">Join</button></div>
+      <p id="joinmsg" role="status"></p>
+    </div>
+    <div id="joinoff" hidden><p>This page can only play against the computer. Online rooms are at <a id="home" target="_blank" rel="noopener"></a></p></div>
+  </div>
+</section>
+
+<section id="how" class="veil" hidden>
+  <div class="sheet"><button id="howx" class="x" aria-label="Close">Close</button>
+    <h2>How to play</h2>
+    <p>Be the first to 12 takedowns, or have the most when five minutes run out. Beat sprouts, smash pots and open chests for golden seeds: seeds raise your level. Chests also give an item to use on somebody. Every so often a golden sprout runs through the maze; catch it for a rare one.</p>
+    <div class="cols"><div><h3>Keys</h3><ul id="keys"></ul></div><div><h3>Items</h3><ul id="itemrow"></ul></div></div>
+    <p>Stand in tall grass and nobody sees you until they are close. Angry gourds explode when hit. A lever shuts its gate for seven seconds. Wells lead to the well across the garden. A game controller works too.</p>
+    <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
+    <div class="set"><span>Extras</span><div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button></div></div>
+  </div>
+</section>
+
+<div id="hud">
+  <div id="score"></div><div id="clock">5:00</div>
+  <div id="side"><canvas id="mini" aria-label="Map"></canvas><div id="feed"></div></div>
+  <button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div id="toast"><b></b><span></span></div>
+  <div id="hint"></div>
+  <div id="dead" hidden>Back in <b>4</b></div>
+  <div id="deck"><div id="me"><img id="face" alt=""><span id="lvl">1</span></div><div id="right"><div id="hp"><i id="hpfill"></i><span id="hptext"></span></div><div id="xp"><i id="xpfill"></i></div><div id="skills"></div></div></div>
+  <div id="stick"><i id="knob"></i></div><button id="atk" aria-label="Attack"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6L16 28M38 6l-2 12M38 6L26 8M10 26l12 12M14 34l-7 7"/></svg></button><button id="useb">Use</button>
+</div>
+<div id="fps" hidden></div><div id="ping" hidden></div><div id="banner" role="status" hidden></div>
+<section id="pause"><h2 class="solo">Paused</h2><h2 class="live">Match goes on</h2><button id="resume" class="big">Keep playing</button><button id="quit" class="ghost"><span class="solo">Back to heroes</span><span class="live">Leave the room</span></button></section>
+<section id="end"><h2 id="endt"></h2><p id="ends"></p><div class="scroll"><table id="endl"></table></div><div class="row"><button id="again" class="big">Play again</button><button id="change" class="ghost">Change hero</button></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
