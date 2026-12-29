@@ -61,7 +61,8 @@ export class Bots {
       case 'gnomon': if (ok('q') && (flee || d > 3.2 && d < 7 && a.mode === 'fight')) { if (flee) { u.ax = h.x * 2 - X; u.az = h.z * 2 - Z; } u.q = true; } else if (ok('e') && d < 3.8) u.e = true; else if (ok('r') && d < 3.6 && (crowd(4.2) > 1 || low < .7 || hpk < .45)) u.r = true; break;
       case 'fathom': if (ok('q') && clear && d > 3 && d < 10.5) u.q = true; else if (ok('e') && d < 3) u.e = true; else if (ok('r') && d < 4.2 && (crowd(5) > 1 || low < .6)) u.r = true; break;
       case 'flick': if (ok('q') && (flee || d > 4 && d < 12)) u.q = true; else if (ok('e') && clear && !flee && d > 2.5 && d < 7.6) u.e = true; else if (ok('r') && d < 4.5 && (low < .65 || crowd(5) > 1 || hpk < .35)) u.r = true; break;
-      case 'neva': if (ok('q') && clear && d < 7) u.q = true; else if (ok('e') && (flee && d < 7 || d < 3.2)) { u.ax = h.x + (X - h.x) * .5; u.az = h.z + (Z - h.z) * .5; u.e = true; } else if (ok('r') && clear && d < 8 && !flee) u.r = true; break;
+      case 'neva': if (ok('q') && clear && d < 7) u.q = true; else if (ok('e') && (flee && d < 7 || d < 3.2 || clear && d > 4.5 && d < 11 && f.b && f.b.atk.range)) { // against another shooter the wall stops their shots, not mine
+          u.ax = h.x + (X - h.x) * .5; u.az = h.z + (Z - h.z) * .5; u.e = true; } else if (ok('r') && clear && d < 8 && !flee) u.r = true; break;
       case 'tatters': if (ok('q') && d < 9 && !flee) u.q = true; else if (ok('e') && d < 3.6) u.e = true; else if (ok('r') && d > 5 && d < 16 && (low < .6 || crowd(16) > 1)) u.r = true; break;
     }
   }

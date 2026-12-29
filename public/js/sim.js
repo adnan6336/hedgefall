@@ -4,19 +4,19 @@ import * as M from './map.js';
 
 const { N, CELL, HALF } = M, TAU = Math.PI * 2;
 export const HEROES = {
-  gnomon: { hp: 900, sp: 5.0, r: .58, atk: { melee: 2.55, arc: 1.15, dmg: 84, cd: .95, wind: .27 }, mv: .72 },
-  fathom: { hp: 1040, sp: 4.6, r: .62, atk: { melee: 2.45, arc: 1.05, dmg: 78, cd: 1.05, wind: .32 }, mv: .72 },
-  flick: { hp: 670, sp: 5.85, r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 46, cd: .46, wind: .13 }, mv: .9 },
-  neva: { hp: 700, sp: 5.25, r: .46, atk: { range: 9.5, dmg: 70, cd: .82, wind: .24, v: 20, kind: 'arrow' }, mv: .62 },
-  tatters: { hp: 680, sp: 5.0, r: .48, atk: { range: 12.5, dmg: 105, cd: 1.3, wind: .28, v: 34, kind: 'shot' }, mv: .5 },
+  gnomon: { hp: 920, sp: 5.15, r: .58, atk: { melee: 2.55, arc: 1.15, dmg: 87, cd: .95, wind: .27 }, mv: .72 },
+  fathom: { hp: 1055, sp: 4.7, r: .62, atk: { melee: 2.45, arc: 1.05, dmg: 80, cd: 1.05, wind: .32 }, mv: .72 },
+  flick: { hp: 730, sp: 5.5, r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 55, cd: .46, wind: .13 }, mv: .9 },
+  neva: { hp: 735, sp: 5.15, r: .46, atk: { range: 10.2, dmg: 71, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
+  tatters: { hp: 820, sp: 5.1, r: .48, atk: { range: 11.2, dmg: 106, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
 };
 // c = cooldown, w = wind-up before it happens, d = whole move, mv = speed while doing it
 export const SKILLS = {
-  gnomon: { q: { c: 9, w: .02, d: .24, mv: 0 }, e: { c: 8, w: .30, d: .90, mv: .1 }, r: { c: 42, w: .42, d: .80, mv: 0 } },
+  gnomon: { q: { c: 10, w: .02, d: .24, mv: 0 }, e: { c: 8, w: .30, d: .90, mv: .1 }, r: { c: 42, w: .42, d: .80, mv: 0 } },
   fathom: { q: { c: 10, w: .24, d: .80, mv: .15 }, e: { c: 11, w: .25, d: .45, mv: .6 }, r: { c: 40, w: .12, d: 2.6, mv: .5 } },
-  flick: { q: { c: 12, w: .10, d: .30, mv: 1 }, e: { c: 9, w: .10, d: .24, mv: .1 }, r: { c: 38, w: .05, d: .1, mv: 0 } },
+  flick: { q: { c: 12, w: .10, d: .30, mv: 1 }, e: { c: 9, w: .10, d: .24, mv: .1 }, r: { c: 52, w: .05, d: .1, mv: 0 } },
   neva: { q: { c: 8, w: .28, d: .55, mv: .3 }, e: { c: 13, w: .24, d: .50, mv: .1 }, r: { c: 40, w: .20, d: .45, mv: .6 } },
-  tatters: { q: { c: 10, w: .24, d: .50, mv: .3 }, e: { c: 13, w: .02, d: .42, mv: 0 }, r: { c: 40, w: 1.1, d: 1.5, mv: 0 } },
+  tatters: { q: { c: 10, w: .24, d: .50, mv: .3 }, e: { c: 10, w: .02, d: .42, mv: 0 }, r: { c: 40, w: 1.1, d: 1.5, mv: 0 } },
 };
 export const ITEMS = ['bomb', 'snare', 'boots', 'bark', 'bell'], RARE = ['giant', 'comet'];
 export const LEVELS = [0, 6, 15, 27, 42, 60, 82, 108];
@@ -161,9 +161,9 @@ export class Sim {
       const A = h.b.atk, amb = h.invis > 0 || h.amb > 0; this.unveil(h); h.guard = 0;
       if (A.melee) {
         const R = A.melee * (h.giant > 0 ? 1.3 : 1); let n = 0; const inArc = e => { const d = Math.hypot(e.x - h.x, e.z - h.z); return d < .9 || Math.abs(wrap(Math.atan2(e.x - h.x, e.z - h.z) - a.aim)) < A.arc; };
-        this.area(h.x, h.z, R - .35, h.id, e => { if (!inArc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const back = h.key === 'flick' && Math.abs(wrap(Math.atan2(e.x - h.x, e.z - h.z) - e.yaw)) < 1.0; n++; this.hurt(e, (A.dmg + (amb ? 85 : 0)) * (back ? 1.5 : 1), h, { crit: back || amb }); });
+        this.area(h.x, h.z, R - .35, h.id, e => { if (!inArc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const back = h.key === 'flick' && Math.abs(wrap(Math.atan2(e.x - h.x, e.z - h.z) - e.yaw)) < 1.0; n++; this.hurt(e, (A.dmg + (amb ? 60 : 0)) * (back ? 1.2 : 1), h, { crit: back || amb }); });
         this.smash(h.x, h.z, R - .4, h, A.dmg, inArc); this.ev('swing', { id: h.id, n, aim: a.aim });
-      } else this.shot(h, { kind: A.kind, a: a.aim, v: A.v, range: A.range, dmg: A.dmg, pierce: h.winter > 0, slow: h.winter > 0 ? .35 : 0 });
+      } else this.shot(h, { kind: A.kind, a: a.aim, v: A.v, range: A.range, dmg: A.dmg, pierce: h.winter > 0, slow: h.winter > 0 ? .3 : 0 });
       return;
     }
     if (a.k === 'item') return this.useItem(h, a, reach);
@@ -177,12 +177,12 @@ export class Sim {
       case 'flick.q': h.invis = 4.2; h.reveal = 0; this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); break;
       case 'flick.e': this.shot(h, { kind: 'tongue', a: a.aim, v: 36, range: 8.2, dmg: 0, rad: .42 }); h.hold = .3; break;
       case 'flick.r': h.cuts = { n: 6, t: 0 }; h.untouch = 1.6; h.act = { k: 'cuts', t: 0, w: 9, d: 1.6, mv: 0, aim: a.aim, done: true }; this.ev('cuts', { id: h.id, on: true }); this.zones.push({ id: this.uid++, kind: 'cuts', owner: h.id, follow: true, x: h.x, z: h.z, r: 5.2, t: 0, life: 1.55, tick: 0, n: 0 }); break;
-      case 'neva.q': { const vol = []; for (let i = -2; i <= 2; i++) this.shot(h, { kind: 'arrow', a: a.aim + i * .17, v: 19, range: 8, dmg: 62, slow: .45, slowT: 2, vol, frost: true }); this.ev('fan', { id: h.id }); break; }
+      case 'neva.q': { const vol = []; for (let i = -2; i <= 2; i++) this.shot(h, { kind: 'arrow', a: a.aim + i * .17, v: 19, range: 8, dmg: 74, slow: .36, slowT: 1.5, vol, frost: true }); this.ev('fan', { id: h.id }); break; }
       case 'neva.e': { const [px, pz] = reach(6.5), nx = Math.cos(a.aim), nz = -Math.sin(a.aim), L = []; for (let i = -2; i <= 2; i++) { const x = px + nx * i * 1.02 - S * Math.abs(i) * .16, z = pz + nz * i * 1.02 - C * Math.abs(i) * .16; if (this.opaqueAt(x, z)) continue; const b = { id: this.uid++, x, z, r: .62, t: 0, life: 3.6 }; this.ice.push(b); L.push(b); } for (const o of this.heroes) if (o.dead <= 0) this.push(o, o.r); this.ev('icewall', { b: L.map(b => ({ id: b.id, x: b.x, z: b.z })), a: a.aim }); break; }
       case 'neva.r': h.winter = 5; h.cd.atk = 0; this.ev('winter', { id: h.id, on: true }); break;
       case 'tatters.q': { const [px, pz] = reach(9.5); this.lob(h, 'jar', px, pz, .5); break; }
-      case 'tatters.e': { const d = { id: this.uid++, owner: h.id, x: h.x, z: h.z, yaw: h.yaw, hp: 230, t: 0, life: 5 }; this.decoys.push(d); this.leap(h, a.aim); this.ev('decoy', { i: d.id, x: d.x, z: d.z, yaw: d.yaw, id: h.id }); break; }
-      case 'tatters.r': { const x = h.x + S * .8, z = h.z + C * .8, L = 46; this.ev('longshot', { id: h.id, x, z, a: a.aim, L }); const near = (e, w) => { const dx = e.x - x, dz = e.z - z, f = dx * S + dz * C; return f > -.3 && f < L && Math.abs(dx * C - dz * S) < w; }; for (const o of this.heroes) if (o !== h && this.target(o) && near(o, o.r + .42)) { this.hurt(o, 330, h, { crit: true }); if (o.guard <= 0) o.dash = { vx: S * 9, vz: C * 9, t: .2, soft: true }; } this.smash(x + S * L / 2, z + C * L / 2, L / 2, h, 200, e => near(e, (e.r || .5) + .4)); break; }
+      case 'tatters.e': { const d = { id: this.uid++, owner: h.id, x: h.x, z: h.z, yaw: h.yaw, hp: 150, t: 0, life: 5 }; this.decoys.push(d); this.leap(h, a.aim); this.ev('decoy', { i: d.id, x: d.x, z: d.z, yaw: d.yaw, id: h.id }); break; }
+      case 'tatters.r': { const x = h.x + S * .8, z = h.z + C * .8, L = 46; this.ev('longshot', { id: h.id, x, z, a: a.aim, L }); const near = (e, w) => { const dx = e.x - x, dz = e.z - z, f = dx * S + dz * C; return f > -.3 && f < L && Math.abs(dx * C - dz * S) < w; }; for (const o of this.heroes) if (o !== h && this.target(o) && near(o, o.r + .42)) { this.hurt(o, 295, h, { crit: true }); if (o.guard <= 0) o.dash = { vx: S * 9, vz: C * 9, t: .2, soft: true }; } this.smash(x + S * L / 2, z + C * L / 2, L / 2, h, 200, e => near(e, (e.r || .5) + .4)); break; }
     }
   }
   // the moves that carry a hero along, kept apart so a player's own screen can run them at once
@@ -248,17 +248,17 @@ export class Sim {
   zip(h, x, z, foe, mob) { // the tongue sticks: fly there
     if (h.dead > 0) return; const a = Math.atan2(x - h.x, z - h.z); let gx = x - Math.sin(a) * .75, gz = z - Math.cos(a) * .75; if (foe) { const bx = x + Math.sin(a) * 1.05, bz = z + Math.cos(a) * 1.05; if (this.free(bx, bz, h.r)) { gx = bx; gz = bz; } }
     const d = Math.hypot(gx - h.x, gz - h.z), T = Math.max(.08, d / 30); this.ev('zip', { id: h.id, x, z, d: T, foe: foe ? foe.id : -1 }); if (foe) this.stunBy(foe, T + .4);
-    h.dash = { vx: (gx - h.x) / T, vz: (gz - h.z) / T, t: T, ghost: true, x: gx, z: gz, end: () => { if (foe && this.target(foe)) { h.yaw = Math.atan2(foe.x - h.x, foe.z - h.z); this.hurt(foe, 80, h); h.cd.atk = 0; } if (mob && mob.alive) this.hurtMob(mob, 80, h); } };
+    h.dash = { vx: (gx - h.x) / T, vz: (gz - h.z) / T, t: T, ghost: true, x: gx, z: gz, end: () => { if (foe && this.target(foe)) { h.yaw = Math.atan2(foe.x - h.x, foe.z - h.z); this.hurt(foe, 60, h); h.cd.atk = 0; } if (mob && mob.alive) this.hurtMob(mob, 80, h); } };
   }
   stepWorld(dt, frozen) {
     for (const z of this.zones) {
       const o = this.heroes[z.owner]; if (z.follow && o.froz) continue; z.t += dt; if (z.follow) { z.x = o.x; z.z = o.z; }
-      if (z.kind === 'clock') { const p = clamp(z.t / .55, 0, 1) * TAU; this.area(z.x, z.z, z.r, z.owner, h => { const a = (wrap(z.a0 - Math.atan2(h.x - z.x, h.z - z.z)) + TAU) % TAU; if (a <= p && !z.hit.includes(h.id)) { z.hit.push(h.id); this.hurt(h, 105, o); this.slowBy(h, .42, 1.8); } }); if (!z.sm && z.t > .2) { z.sm = true; this.smash(z.x, z.z, z.r, o, 105); } }
+      if (z.kind === 'clock') { const p = clamp(z.t / .55, 0, 1) * TAU; this.area(z.x, z.z, z.r, z.owner, h => { const a = (wrap(z.a0 - Math.atan2(h.x - z.x, h.z - z.z)) + TAU) % TAU; if (a <= p && !z.hit.includes(h.id)) { z.hit.push(h.id); this.hurt(h, 120, o); this.slowBy(h, .42, 1.8); } }); if (!z.sm && z.t > .2) { z.sm = true; this.smash(z.x, z.z, z.r, o, 105); } }
       else if (z.kind === 'bubbles' || z.kind === 'whirl' || z.kind === 'hornets') {
         const W = z.kind === 'whirl'; if (W) this.area(z.x, z.z, z.r, z.owner, h => { if (h.guard > 0 || h.froz) return; this.drag(z, h, dt); }); if (W && (o.stun > 0 || o.dead > 0)) { z.gone = true; this.ev('whirlend', { id: o.id }); }
-        z.tick -= dt; if (z.tick <= 0) { z.tick += .25; const D = W ? 24 : z.kind === 'bubbles' ? 13 : 17; this.area(z.x, z.z, z.r, z.owner, h => { this.hurt(h, D, o, { dot: true }); this.slowBy(h, W ? .25 : z.kind === 'bubbles' ? .22 : .32, .4); }); for (const m of this.allMobs()) if (m.alive && Math.hypot(m.x - z.x, m.z - z.z) < z.r) this.hurtMob(m, D * 1.4, o); }
+        z.tick -= dt; if (z.tick <= 0) { z.tick += .25; const D = W ? 23 : z.kind === 'bubbles' ? 12 : 18; this.area(z.x, z.z, z.r, z.owner, h => { this.hurt(h, D, o, { dot: true }); this.slowBy(h, W ? .25 : z.kind === 'bubbles' ? .22 : .32, .4); }); for (const m of this.allMobs()) if (m.alive && Math.hypot(m.x - z.x, m.z - z.z) < z.r) this.hurtMob(m, D * 1.4, o); }
       } else if (z.kind === 'cuts') {
-        z.tick -= dt; if (z.tick <= 0 && z.n < 6) { z.tick += .25; let b = null, bd = 6.2; for (const h of this.heroes) if (h !== o && this.target(h)) { const d = Math.hypot(h.x - o.x, h.z - o.z) + (z.last === h.id ? 1.5 : 0); if (d < bd) { bd = d; b = h; } } if (b) { z.n++; z.last = b.id; const a = this._r() * TAU, x0 = o.x, z0 = o.z, p = { x: b.x + Math.sin(a) * 1.1, z: b.z + Math.cos(a) * 1.1 }; this.push(p, o.r); o.x = p.x; o.z = p.z; o.yaw = Math.atan2(b.x - o.x, b.z - o.z); this.ev('cut', { id: o.id, x: x0, z: z0, x2: o.x, z2: o.z, to: b.id }); this.hurt(b, 62, o); } else { z.t = z.life; o.untouch = .05; } } if (z.t >= z.life) { o.untouch = 0; o.act = null; this.ev('cuts', { id: o.id, on: false }); }
+        z.tick -= dt; if (z.tick <= 0 && z.n < 6) { z.tick += .25; let b = null, bd = 6.2; for (const h of this.heroes) if (h !== o && this.target(h)) { const d = Math.hypot(h.x - o.x, h.z - o.z) + (z.last === h.id ? 1.5 : 0); if (d < bd) { bd = d; b = h; } } if (b) { z.n++; z.last = b.id; const a = this._r() * TAU, x0 = o.x, z0 = o.z, p = { x: b.x + Math.sin(a) * 1.1, z: b.z + Math.cos(a) * 1.1 }; this.push(p, o.r); o.x = p.x; o.z = p.z; o.yaw = Math.atan2(b.x - o.x, b.z - o.z); this.ev('cut', { id: o.id, x: x0, z: z0, x2: o.x, z2: o.z, to: b.id }); this.hurt(b, 47, o); } else { z.t = z.life; o.untouch = .05; } } if (z.t >= z.life) { o.untouch = 0; o.act = null; this.ev('cuts', { id: o.id, on: false }); }
       } else if (z.kind === 'snare') { if (z.t > .7) this.area(z.x, z.z, z.r - .5, z.owner, h => { if (z.gone || h.guard > 0) return; z.gone = true; this.hurt(h, 70, o); h.root = 1.7; h.reveal = 2; this.ev('snap', { x: z.x, z: z.z, id: h.id }); }); }
       else if (z.kind === 'comet' && z.t >= z.life && !z.gone) { this.boom(z.x, z.z, z.r, 340, o, { kind: 'comet', knock: 10 }); }
       if (z.t >= z.life) z.gone = true;

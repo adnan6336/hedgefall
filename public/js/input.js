@@ -1,31 +1,51 @@
 // Keyboard, mouse, gamepad and touch all end up as the same small command for the simulation.
+// Clicks become standing orders (orders.js); keys and sticks steer by hand and win over them.
 export const SCHEMES = {
   wasd: { label: 'WASD + mouse', q: ['KeyQ', 'Q'], e: ['KeyE', 'E'], r: ['KeyR', 'R'], item: ['KeyF', 'F'], use: ['Space', 'Space'], move: 'W A S D', letters: true },
   arrows: { label: 'Arrows + QWE', q: ['KeyQ', 'Q'], e: ['KeyW', 'W'], r: ['KeyE', 'E'], item: ['KeyR', 'R'], use: ['Space', 'Space'], move: 'Arrow keys', letters: false },
 };
+const HOLD = .2; // seconds: a shorter press is a click, a longer one keeps attacking where you point
 export class Input {
   constructor(el) {
-    this.k = {}; this.edge = {}; this.m = { x: 0, y: 0, down: false, t: -9 }; this.scheme = 'wasd'; this.goal = null; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {};
-    const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
-    addEventListener('keydown', e => { if (typing(e)) return; if (this.onKey(e.code, e)) { e.preventDefault(); return; } if (!this.on) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (!e.repeat) { this.k[e.code] = true; for (const a of ['q', 'e', 'r', 'item', 'use']) if (SCHEMES[this.scheme][a][0] === e.code) this.edge[a] = true; } });
-    addEventListener('keyup', e => { this.k[e.code] = false; }); addEventListener('blur', () => { this.k = {}; this.m.down = false; });
-    el.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); this.m.x = e.clientX - r.left; this.m.y = e.clientY - r.top; this.m.t = performance.now() / 1000; });
-    el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; this.m.t = performance.now() / 1000; if (e.button === 0) this.m.down = this.m.tap = true; if (e.button === 2) this.m.right = this.m.walk = true; try { el.setPointerCapture(e.pointerId); } catch { } });
-    el.addEventListener('pointerup', e => { if (e.button === 0) this.m.down = false; if (e.button === 2) this.m.right = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
+    this.k = {}; this.edge = {}; this.m = { x: 0, y: 0, down: false, right: false, t: -9 }; this.scheme = 'wasd'; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {}; this.clicks = []; this.press0 = null; this.press2 = null; this.castT = -1; this.hit = false; this.hover = null;
+    const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), now = () => performance.now() / 1000, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    addEventListener('keydown', e => { if (typing(e)) return; if (this.onKey(e.code, e)) { e.preventDefault(); return; } if (!this.on) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (!e.repeat) { this.k[e.code] = true; if (e.code === 'KeyJ' || e.code === 'KeyA' && !SCHEMES[this.scheme].letters) this.tap = true; if (e.code === 'KeyS' && !SCHEMES[this.scheme].letters) this.stop = true; for (const a of ['q', 'e', 'r', 'item', 'use']) if (SCHEMES[this.scheme][a][0] === e.code) this.edge[a] = true; } });
+    addEventListener('keyup', e => { this.k[e.code] = false; }); addEventListener('blur', () => { this.k = {}; this.m.down = this.m.right = false; });
+    el.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; [this.m.x, this.m.y] = at(e); this.m.t = now(); });
+    el.addEventListener('pointerdown', e => { if (!this.on) return; const [x, y] = at(e); if (e.pointerType === 'touch') { this.clicks.push({ b: 0, x, y, touch: true }); return; } this.m.x = x; this.m.y = y; this.m.t = now(); if (e.button === 0) this.m.down = true; if (e.button === 2) this.m.right = true; if (e.button !== 1) this.clicks.push({ b: e.button, x, y }); try { el.setPointerCapture(e.pointerId); } catch { } });
+    for (const q of ['pointerup', 'pointercancel']) el.addEventListener(q, e => { if (e.button === 0 || q === 'pointercancel') this.m.down = false; if (e.button === 2 || q === 'pointercancel') this.m.right = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
   }
   key(a) { return SCHEMES[this.scheme][a][1]; }
   press(a) { this.edge[a] = true; }
-  // h: my hero, view: for mouse -> ground, foes: visible targets, route(x,z): next step on the way
-  read(h, view, foes, route) {
-    const u = {}, k = this.k, S = SCHEMES[this.scheme], L = S.letters; let mx = (k.ArrowRight || L && k.KeyD ? 1 : 0) - (k.ArrowLeft || L && k.KeyA ? 1 : 0), mz = (k.ArrowDown || L && k.KeyS ? 1 : 0) - (k.ArrowUp || L && k.KeyW ? 1 : 0), aim = null, atk = this.m.down || this.m.tap || !!k.KeyJ || (!L && !!k.KeyA), t = performance.now() / 1000;
-    if (this.touch.on) { if (Math.hypot(this.touch.mx, this.touch.mz) > .12) { mx = this.touch.mx; mz = this.touch.mz; } atk = atk || this.touch.atk; }
-    const g = navigator.getGamepads ? [...(navigator.getGamepads() || [])].find(p => p && p.connected) : null; if (g) { const ax = g.axes, B = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4), E = (i, a) => { const d = B(i); if (d && !this.padPrev[i]) this.edge[a] = true; this.padPrev[i] = d; if (d) this.padT = t; }; if (Math.hypot(ax[0], ax[1]) > .22) { mx = ax[0]; mz = ax[1]; this.padT = t; } if (Math.hypot(ax[2] || 0, ax[3] || 0) > .35) { this.padAim = Math.atan2(ax[2], ax[3]); this.padT = t; aim = { x: h.x + Math.sin(this.padAim) * 7, z: h.z + Math.cos(this.padAim) * 7 }; } if (B(7)) { atk = true; this.padT = t; } E(2, 'q'); E(3, 'e'); E(1, 'r'); E(4, 'item'); E(5, 'item'); E(0, 'use'); }
+  reset() { this.edge = {}; this.tap = false; this.clicks = []; this.press0 = this.press2 = null; this.castT = -1; this.k = {}; this.m.down = this.m.right = false; }
+  /** The best thing to hit without a pointer: close, and roughly ahead. */
+  ahead(h, foes, mx, mz) {
+    let b = null, bs = 1e9; const R = Math.max(h.b.atk.range || 0, 7), mv = mx || mz ? Math.atan2(mx, mz) : h.yaw; for (const f of foes) { if (f.soft === false) continue; const d = Math.hypot(f.x - h.x, f.z - h.z); if (d > R + 1.5) continue; const a = Math.abs(((Math.atan2(f.x - h.x, f.z - h.z) - mv + 9.4248) % 6.2832) - 3.1416), s = d + a * 1.6 + (f.w || 0); if (s < bs) { bs = s; b = f; } } return b;
+  }
+  // h: my hero, view: for mouse -> world, foes: what I can hit, orders: my standing orders, lag: how late I see the others
+  read(h, view, foes, orders, dt, lag = 0) {
+    const u = {}, k = this.k, S = SCHEMES[this.scheme], L = S.letters, t = performance.now() / 1000; let mx = (k.ArrowRight || L && k.KeyD ? 1 : 0) - (k.ArrowLeft || L && k.KeyA ? 1 : 0), mz = (k.ArrowDown || L && k.KeyS ? 1 : 0) - (k.ArrowUp || L && k.KeyW ? 1 : 0), aim = null, hit = this.tap || !!k.KeyJ || (!L && !!k.KeyA); this.tap = false; // a press shorter than one frame still counts
+    if (this.touch.on) { if (Math.hypot(this.touch.mx, this.touch.mz) > .12) { mx = this.touch.mx; mz = this.touch.mz; } hit = hit || this.touch.atk; }
+    const g = navigator.getGamepads ? [...(navigator.getGamepads() || [])].find(p => p && p.connected) : null; if (g) { const ax = g.axes, B = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4), E = (i, a) => { const d = B(i); if (d && !this.padPrev[i]) this.edge[a] = true; this.padPrev[i] = d; if (d) this.padT = t; }; if (Math.hypot(ax[0], ax[1]) > .22) { mx = ax[0]; mz = ax[1]; this.padT = t; } if (Math.hypot(ax[2] || 0, ax[3] || 0) > .35) { this.padAim = Math.atan2(ax[2], ax[3]); this.padT = t; aim = { x: h.x + Math.sin(this.padAim) * 7, z: h.z + Math.cos(this.padAim) * 7 }; } if (B(7)) { hit = true; this.padT = t; } E(2, 'q'); E(3, 'e'); E(1, 'r'); E(4, 'item'); E(5, 'item'); E(0, 'use'); }
     const pad = this.padT && t - this.padT < 2, mouse = !pad && !this.touch.on && (t - this.m.t < 1.6 || this.m.down || L && this.m.t > 0);
-    if ((this.m.right || this.m.walk) && !this.touch.on) { const p = view.ground(this.m.x, this.m.y); this.goal = p; this.goalT = t; } if (mx || mz) this.goal = null;
-    if (this.goal) { const d = Math.hypot(this.goal.x - h.x, this.goal.z - h.z); if (d < .35 || h.dead > 0) this.goal = null; else { const n = route(this.goal.x, this.goal.z), dx = n[0] - h.x, dz = n[1] - h.z, q = Math.hypot(dx, dz) || 1; mx = dx / q; mz = dz / q; } }
-    this.m.tap = this.m.walk = false; u.mx = mx; u.mz = mz; u.atk = atk;
-    if (!aim) { if (mouse) aim = view.ground(this.m.x, this.m.y); else { // no pointer: help by facing the best target ahead
-      let b = null, bs = 1e9; const A = h.b.atk, R = Math.max(A.range || 0, 7), mv = mx || mz ? Math.atan2(mx, mz) : h.yaw; for (const f of foes) { const d = Math.hypot(f.x - h.x, f.z - h.z); if (d > R + 1.5) continue; let a = Math.abs(((Math.atan2(f.x - h.x, f.z - h.z) - mv + 9.4248) % 6.2832) - 3.1416); const s = d + a * 1.6 + (f.w || 0); if (s < bs) { bs = s; b = f; } } if (b) { const lead = A.v ? Math.hypot(b.x - h.x, b.z - h.z) / A.v : 0; aim = { x: b.x + (b.vx || 0) * lead * .8, z: b.z + (b.vz || 0) * lead * .8 }; u.soft = true; } else aim = { x: h.x + Math.sin(mv) * 6, z: h.z + Math.cos(mv) * 6 }; } }
-    u.ax = aim.x; u.az = aim.z; u.face = mouse || (this.padAim !== undefined && pad) || u.soft; for (const a of ['q', 'e', 'r', 'item', 'use']) if (this.edge[a]) u[a] = true; this.edge = {}; this.mouseAim = mouse; return u;
+    // clicks: on somebody, on the ground, or held down
+    if (this.stop) { this.stop = false; orders.clear(); }
+    for (const c of this.clicks) {
+      const f = view.under(c.x, c.y, foes); if (f) { orders.attack(f); view.mark(f.x, f.z, true); if (c.b === 0) this.press0 = null; else this.press2 = null; continue; }
+      const p = view.ground(c.x, c.y); if (c.touch) orders.clear(); else if (c.b === 0) { orders.clear(); this.press0 = { t, p }; } else { orders.walk(p.x, p.z); view.mark(p.x, p.z); this.press2 = { t }; }
+    } this.clicks = [];
+    const p0 = this.press0; if (p0 && !this.m.down) { this.press0 = null; if (t - p0.t < HOLD) { orders.walk(p0.p.x, p0.p.z); view.mark(p0.p.x, p0.p.z); } } let point = !!p0 && this.m.down && t - p0.t >= HOLD; if (this.press2) { if (!this.m.right) this.press2 = null; else if (t - this.press2.t > HOLD) { const p = view.ground(this.m.x, this.m.y); orders.walk(p.x, p.z); } }
+    // the attack key, the touch button and the pad trigger: one press fights the nearest foe from where you stand
+    if (hit && !this.hit && !aim && !orders.foe) { const f = this.ahead(h, foes, mx, mz); if (f) orders.attack(f, true); } this.hit = hit;
+    // skills go where you point, not where the standing order looks
+    for (const a of ['q', 'e', 'r', 'item', 'use']) if (this.edge[a]) { u[a] = true; if (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= .28) this.castT = t + .3; } this.edge = {};
+    const cast = t < this.castT || !!h.act && h.act.k !== 'atk' && !h.act.done, o = orders.step(h, dt, !!(mx || mz), lag); if (o && !(mx || mz)) { mx = o.mx; mz = o.mz; }
+    u.mx = mx; u.mz = mz; const lock = !!orders.foe && !!o && o.ax !== undefined; u.atk = !cast && (point || hit && !lock || lock && o.atk);
+    if (lock && !cast && !point && !aim) { u.ax = o.ax; u.az = o.az; u.face = o.face; }
+    else {
+      if (!aim) { if (mouse) aim = view.ground(this.m.x, this.m.y); else if (lock) { aim = { x: o.ax, z: o.az }; u.soft = true; } else { const b = this.ahead(h, foes, mx, mz), A = h.b.atk, mv = mx || mz ? Math.atan2(mx, mz) : h.yaw; if (b) { const lead = (A.v ? Math.hypot(b.x - h.x, b.z - h.z) / A.v * .8 : 0) + lag * .85; aim = { x: b.x + (b.vx || 0) * lead, z: b.z + (b.vz || 0) * lead }; u.soft = true; } else aim = { x: h.x + Math.sin(mv) * 6, z: h.z + Math.cos(mv) * 6 }; } }
+      u.ax = aim.x; u.az = aim.z; u.face = mouse && !orders.goal || cast || point || (this.padAim !== undefined && pad) || u.soft;
+    }
+    this.hover = mouse ? view.under(this.m.x, this.m.y, foes) : null; this.mouseAim = mouse; return u;
   }
 }

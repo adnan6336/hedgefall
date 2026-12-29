@@ -134,6 +134,7 @@ export class View {
         const run = Math.hypot(h.vx, h.vz) > 3 && !h.dash; for (let k = 0; k < 2; k++) { const f = A.footPlant[k], hit = f < .12 && (v['f' + k] ?? 0) > .5; v['f' + k] = f; if (run && hit && this.quality !== 0) { const q = _v.copy(A.p[A.id['foot' + 'LR'[k]]]); A.toWorld(q); fx.puff({ x: q.x, y: .1, z: q.z, n: 1, col: '#f7e8c8', v: .5, up: .9, size: .11, life: .35, g: 2, spread: .1 }); this.step && this.step(i, v); } } }
       if (h.act && h.act.k === 'r' && h.key === 'tatters' && !h.act.done) { const L = 23; now.push({ type: 'lane', x: v.x + Math.sin(h.act.aim) * (L + .8), z: v.z + Math.cos(h.act.aim) * (L + .8), r: L, w: .55, yaw: h.act.aim, col: '#f0352a', p: t, a: .45 + .55 * Math.min(1, h.act.t / h.act.w) }); }
     });
+    for (const [q, a] of [[this.lock, .95], [this.hover, .5]]) if (q) { const v = q.k === 'hero' ? this.heroes[q.id] : q; now.push({ type: 'ring', x: v.x, z: v.z, r: (q.r + .72) * (1 + (a > .9 ? Math.sin(t * 7) * .04 : 0)), col: '#ff3d30', w: a > .9 ? .17 : .1, a }); }
     // scenery that moves
     S.chests.forEach((c, i) => { this.chestT[i] += dt; const T = this.chestT[i], show = !c.open || T < 1.5; const g = this.chestA[i] = damp(this.chestA[i], show ? 1 : 0, show ? 7 : 12, dt); if (g < .03) return; const o = c.open ? smooth(T / .22) : 0, wob = S.heroes.some(h => h.opening && h.opening.i === i) ? Math.sin(t * 34) * .05 : 0, y0 = c.r > 12 ? 0 : 0, s = 1.12 * g; P.chest.put(c.x, 0, c.z, y0 + wob, s); P.lid.put(c.x + Math.sin(y0 + wob) * -.33 * s, .46 * s, c.z - Math.cos(y0 + wob) * .33 * s, y0 + wob, s, s, -o * 1.95 + (wob ? -.06 - Math.abs(wob) : 0)); if (!c.open) now.push({ type: 'ring', x: c.x, z: c.z, r: 1.0 + Math.sin(t * 3 + i) * .05, col: '#f29a1f', w: .11, a: .9 }); });
     for (const h of S.heroes) if (h.opening) { const c = S.chests[h.opening.i]; now.push({ type: 'clock', x: c.x, z: c.z, r: 1.25, col: this.heroes[h.id].color, p: h.opening.t, a: .8 }); }
@@ -164,6 +165,13 @@ export class View {
     this.shake = Math.max(0, this.shake - dt * 2.6); const sh = this.shake ** 2 * .32, z = this.zoom * (this.cam.aspect < 1 ? 1.25 : 1), pi = .985, X = this.focus.x + Math.sin(t * 47) * sh, Z = this.focus.z + Math.sin(t * 41 + 2) * sh; this.cam.position.set(X, Math.sin(pi) * z, Z + Math.cos(pi) * z); this.cam.lookAt(X, .5, Z); this.cam.updateMatrixWorld(); fogU.uFogP.value.set(X, Z - 4, 27, 50);
     fx.frame(dt, now); this.r.render(this.scene, this.cam);
   }
+  // which of these is under the pointer? Bodies stand up, so measure to the line from feet to head
+  under(px, py, L) {
+    let b = null, bs = 1; const A = {}, B = {}, unit = this.h / (this.zoom * (this.cam.aspect < 1 ? 1.25 : 1) * 2 * Math.tan(this.cam.fov * Math.PI / 360)); for (const f of L) {
+      const v = f.k === 'hero' ? this.heroes[f.id] : f; this.project(v.x, 0, v.z, A); this.project(v.x, f.y, v.z, B); const u = Math.hypot(B.x - A.x, B.y - A.y), dx = B.x - A.x, dy = B.y - A.y, k = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / (u * u || 1))), d = Math.hypot(px - A.x - dx * k, py - A.y - dy * k), w = unit * (f.r + (f.k === 'hero' ? .7 : .3)) + 5, s = d / w - (f.k === 'hero' ? .35 : 0); if (d < w && s < bs) { bs = s; b = f; }
+    } return b;
+  }
+  mark(x, z, foe) { this.fx.decal({ type: 'ring', x, z, r: foe ? 1.5 : .75, r1: foe ? .9 : .15, col: foe ? '#ff4a3d' : '#7dff8a', d: foe ? .28 : .38, w: .3 }); }
   // world -> screen, screen -> ground
   project(x, y, z, o = {}) { _v.set(x, y, z).project(this.cam); o.x = (_v.x * .5 + .5) * this.w; o.y = (-.5 * _v.y + .5) * this.h; o.z = _v.z; return o; }
   ground(px, py) { _v.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position); const k = (.9 - this.cam.position.y) / _v.y; return { x: this.cam.position.x + _v.x * k, z: this.cam.position.z + _v.z * k }; }

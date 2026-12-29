@@ -41,3 +41,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/mesh.js`, `rig.js`, `view.js`, `world.js`, `props.js`, `fx.js` | Modelling kit, animation, drawing |
 
 three.js (in `public/vendor`) is included under the MIT licence.
+
+## Changing hero numbers
+
+Health, speed, attacks and cooldowns are at the top of `public/js/sim.js`; skill damage is in `fire` and `stepWorld` in the same file. After a change run `node tools/balance.mjs 600 40` and `ORD=1 node tools/balance.mjs 600 40` (aimed by hand, and click-to-attack): every hero should win roughly a fifth of the five-hero matches. Then raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.
