@@ -8,7 +8,7 @@ import * as snd from './audio.js';
 import { Net, roomCode } from './net.js';
 import { Online } from './online.js';
 const $ = s => document.querySelector(s), store = { get(k, d) { try { const v = localStorage.getItem('hedgefall.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('hedgefall.' + k, JSON.stringify(v)); } catch { } } };
-const ONLINE_HOME = ''; // the address of the online version, shown where this page itself cannot connect
+const ONLINE_HOME = 'https://hedgefall.adnanasif1994.workers.dev'; // the address of the online version, shown where this page itself cannot connect
 const STEP = 1 / 60, SKILL = { easy: .25, normal: .6, hard: .95 };
 
 const app = window.app = {

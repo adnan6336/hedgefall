@@ -1,5 +1,7 @@
 # Hedgefall
 
+Play: https://hedgefall.adnanasif1994.workers.dev
+
 A low-poly hero brawl for the browser. Five heroes with three skills each, a hedge maze with treasure to use on the others, first to 12 takedowns. Play alone against the computer, or online with up to five people in a room; computers fill the empty places.
 
 ## Put it online (your own Cloudflare account)
