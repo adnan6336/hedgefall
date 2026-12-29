@@ -117,7 +117,7 @@ export class View {
       case 'over': this.heroes.forEach((v, i) => { v.an.stop(); if (i === e.win) v.an.play('win'); }); break;
     }
   }
-  frame(dt, al, aim) {
+  frame(dt, al) {
     const S = this.sim, fx = this.fx, P = this.pool, now = [], t = this.t += dt, me = S.heroes[this.me]; time.value = t;
     // heroes
     S.heroes.forEach((h, i) => {
@@ -161,7 +161,7 @@ export class View {
     if (this.domeT !== undefined && this.domeT < this.domeD + .3) { this.domeT += dt; const D = fx.dome, o = Math.min(1, this.domeT * 5), c = Math.min(1, Math.max(0, (this.domeD - this.domeT) * 5)); D.visible = c > 0; D.scale.setScalar(this.domeR * (1 - (1 - o) ** 3)); D.material.uniforms.uA.value = Math.min(o, c); } else fx.dome.visible = false;
     for (const k in P) P[k].end(); this.bub.end();
     // camera
-    if (me) { const v = this.heroes[this.me], k = 1 - Math.exp(-(me.dash || me.pull ? 14 : 9) * dt); let tx = v.x, tz = v.z; if (aim && me.dead <= 0) { const ax = clamp(aim.x - v.x, -9, 9), az = clamp(aim.z - v.z, -7, 7); tx += ax * .13; tz += az * .13; } if (Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
+    if (me) { const v = this.heroes[this.me], k = 1 - Math.exp(-(me.dash || me.pull ? 14 : 9) * dt); const tx = v.x, tz = v.z; if (Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
     this.shake = Math.max(0, this.shake - dt * 2.6); const sh = this.shake ** 2 * .32, z = this.zoom * (this.cam.aspect < 1 ? 1.25 : 1), pi = .985, X = this.focus.x + Math.sin(t * 47) * sh, Z = this.focus.z + Math.sin(t * 41 + 2) * sh; this.cam.position.set(X, Math.sin(pi) * z, Z + Math.cos(pi) * z); this.cam.lookAt(X, .5, Z); this.cam.updateMatrixWorld(); fogU.uFogP.value.set(X, Z - 4, 27, 50);
     fx.frame(dt, now); this.r.render(this.scene, this.cam);
   }
