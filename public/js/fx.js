@@ -5,11 +5,11 @@ export const TYPES = { ring: 0, disc: 1, clock: 2, swirl: 3, me: 4, zone: 5, lan
 
 export class Fx {
   constructor(scene) {
-    const cap = this.cap = 140; const g = new THREE.OctahedronGeometry(1, 0); g.computeVertexNormals();
+    const cap = this.cap = 220; const g = new THREE.OctahedronGeometry(1, 0); g.computeVertexNormals();
     this.bits = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vC; void main(){ vec3 n=normalize(mat3(instanceMatrix)*normal); vC=instanceColor*(.78+.32*max(0.,dot(n,normalize(vec3(-.55,1.,.42))))); gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'precision mediump float; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }' }), cap);
     this.bits.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); this.bits.frustumCulled = false; this.bits.renderOrder = 7; scene.add(this.bits); this.P = [];
     // ground shapes
-    const dc = this.dcap = 72, dg = new THREE.InstancedBufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); dg.setIndex([0, 1, 2, 0, 2, 3]);
+    const dc = this.dcap = 190, dg = new THREE.InstancedBufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); dg.setIndex([0, 1, 2, 0, 2, 3]);
     this.dA = new THREE.InstancedBufferAttribute(new Float32Array(dc * 4), 4); this.dB = new THREE.InstancedBufferAttribute(new Float32Array(dc * 4), 4); this.dC = new THREE.InstancedBufferAttribute(new Float32Array(dc * 4), 4); for (const [k, a] of [['iA', this.dA], ['iB', this.dB], ['iC', this.dC]]) { a.setUsage(THREE.DynamicDrawUsage); dg.setAttribute(k, a); }
     this.decals = new THREE.Mesh(dg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'attribute vec4 iA,iB,iC; varying vec2 vU; varying vec4 vB,vC; varying float vR; void main(){ vU=position.xz; vB=iB; vC=iC; vR=iA.w; float s=sin(iB.y),c=cos(iB.y); vec2 e=iB.x>5.5&&iB.x<6.5?vec2(iB.w,iA.w):vec2(iA.w); vec2 q=vU*e; vec3 w=vec3(iA.x+q.x*c+q.y*s,iA.y,iA.z-q.x*s+q.y*c); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }',
       fragmentShader: `precision highp float; varying vec2 vU; varying vec4 vB,vC; varying float vR; // B: type, yaw, progress, extra

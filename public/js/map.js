@@ -40,13 +40,13 @@ const PIECE = [
   '#........#.#.....g..#.....S',
   '#........#.##L##.g......K..',
   '#s.........#..S......#....g',
-  '#h....H....D...W..p..#C...g',
+  '#.h...H....D...W..p..#C...g',
 ];
 function build(name, G) {
   const H = G.length, W = G[0].length, hw = W * CELL / 2, hh = H * CELL / 2, M = { name, W, H, hw, hh, grid: G }; if (G.some(r => r.length !== W)) throw new Error('uneven map ' + name);
   M.cx = c => (c + .5) * CELL - hw; M.cz = r => (r + .5) * CELL - hh; M.col = x => Math.floor((x + hw) / CELL); M.row = z => Math.floor((z + hh) / CELL);
   M.in = (r, c) => r >= 0 && c >= 0 && r < H && c < W; M.at = (r, c) => M.in(r, c) ? G[r][c] : '#';
-  const spots = M.spots = {}; for (const k of 'CWPBKpsDLSTO12Hh') spots[k] = []; G.forEach((R, r) => R.forEach((ch, c) => spots[ch]?.push({ r, c, x: M.cx(c), z: M.cz(r) })));
+  const spots = M.spots = {}; for (const k of 'CWPBKpsDLSTO12Hhg~') spots[k] = []; G.forEach((R, r) => R.forEach((ch, c) => spots[ch]?.push({ r, c, x: M.cx(c), z: M.cz(r) })));
   // feet: hedges, pillars, water, the fountain. Gates and towers (dyn) can open or fall, so the game itself is asked about them.
   M.solid = new Uint8Array(W * H); M.opaque = new Uint8Array(W * H); M.grass = new Uint8Array(W * H); M.dyn = new Uint8Array(W * H);
   G.forEach((R, r) => R.forEach((ch, c) => { const i = r * W + c; M.solid[i] = isWall(ch) || ch === '~' || ch === 'O' ? 1 : 0; M.opaque[i] = isWall(ch) ? 1 : 0; M.grass[i] = ch === 'g' ? 1 : 0; M.dyn[i] = 'D12H'.includes(ch) ? 1 : 0; }));
