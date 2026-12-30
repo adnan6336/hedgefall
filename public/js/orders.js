@@ -2,7 +2,7 @@
 // click the ground and he lets go and walks there. No drawing and no DOM in here.
 export class Orders {
   constructor(sim, me, route) { this.S = sim; this.me = me; this.route = route; this.foe = null; this.goal = null; this.lost = 0; this.stuck = 0; this.last = null; }
-  /** t: { k: 'hero' | 'mob' | 'gold' | 'pot' | 'gourd' | 'decoy', id }. stay: fight from where I stand, do not chase. */
+  /** t: { k: 'hero' | 'mob' | 'gold' | 'pot' | 'gourd' | 'decoy' | 'troop' | 'tower', id }. stay: fight from where I stand, do not chase. */
   attack(t, stay = false) { if (!this.foe || this.foe.k !== t.k || this.foe.id !== t.id) { this.lost = 0; this.last = null; } this.foe = { k: t.k, id: t.id, stay }; this.goal = null; }
   walk(x, z) { this.foe = null; this.goal = { x, z }; this.stuck = 0; this.near = 1e9; }
   clear() { this.foe = this.goal = null; }
@@ -11,7 +11,7 @@ export class Orders {
   find(f = this.foe) {
     const S = this.S; if (!f) return null;
     if (f.k === 'hero') { const o = S.heroes[f.id]; return o.dead > 0 ? null : o; }
-    if (f.k === 'gold') return S.gold; if (f.k === 'decoy') return S.decoys.find(d => d.id === f.id && !d.gone) || null;
+    if (f.k === 'gold') return S.gold; if (f.k === 'troop') return S.troops.find(t => t.id === f.id && t.hp > 0) || null; if (f.k === 'tower') { const t = S.towers[f.id]; return t && t.alive ? t : null; } if (f.k === 'decoy') return S.decoys.find(d => d.id === f.id && !d.gone) || null;
     const o = f.k === 'mob' ? S.mobs[f.id] : f.k === 'pot' ? S.pots[f.id] : S.gourds[f.id]; return o && o.alive && !(o.fuse > 0) ? o : null;
   }
   /** What the hero does this moment. steer: the player is moving by hand. lag: how late I see others, in seconds. */
