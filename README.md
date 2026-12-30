@@ -22,7 +22,9 @@ npx wrangler login
 npm run deploy
 ```
 
-Wrangler prints the address. If this repository is connected to a Worker in the Cloudflare dashboard, every push to `main` goes online by itself. Both restart running rooms, so do not do it while people are playing.
+Wrangler prints the address. If this repository is connected to a Worker in the Cloudflare dashboard, every push to `main` goes online by itself. Both restart running rooms, so do not do it while people are playing. A push to any other branch gets its own test address (Cloudflare dashboard, the Worker's Previews).
+
+Edit the files in `public`. `tools/pack.mjs` copies them to `dist` in a folder named after their content; wrangler runs it by itself. That keeps the files of two versions apart while an update spreads over Cloudflare's network, and lets browsers keep the files until something changes.
 
 ## Run it on your own computer
 
