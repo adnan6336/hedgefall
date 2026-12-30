@@ -30,7 +30,7 @@ export class Sim {
   ev(t, o) { this.events.push({ t, ...o }); }
   _hero(h, i) {
     const b = HEROES[h.key]; return { id: i, key: h.key, name: h.name, bot: h.bot, skill: h.skill ?? .6, team: this.team ? h.team | 0 : i, b, r: b.r, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, max: b.hp, hp: b.hp, lvl: 1, seeds: 0, kills: 0, deaths: 0, streak: 0, dead: 0, cd: { atk: 0, q: 0, e: 0, r: 0 }, act: null, buf: null, item: null,
-      stun: 0, root: 0, slow: 0, slowT: 0, invis: 0, amb: 0, reveal: 0, shield: 0, shieldT: 0, haste: 0, giant: 0, winter: 0, guard: 2, untouch: 0, bub: 0, sleep: 0, fury: 0, phase: 0, shell: 0, soak: 0, spin: 0, canopy: 0, burnT: 0, burn: 0, burnBy: -1, burnK: 0, aggr: 0, froz: false, dash: null, pull: null, run: null, quiet: 9, hist: [], by: null, byT: 0, combo: 0, dealt: 0, healed: 0, opening: null, ai: {} };
+      stun: 0, root: 0, slow: 0, slowT: 0, invis: 0, amb: 0, reveal: 0, shield: 0, shieldT: 0, haste: 0, giant: 0, winter: 0, guard: 2, untouch: 0, bub: 0, sleep: 0, fury: 0, phase: 0, shell: 0, soak: 0, spin: 0, canopy: 0, burnT: 0, burn: 0, burnBy: -1, burnK: 0, aggr: 0, froz: false, dash: null, pull: null, run: null, quiet: 9, hist: [], by: null, byT: 0, combo: 0, wish: 0, dealt: 0, healed: 0, opening: null, ai: {} };
   }
   _mob(k, i) { return { id: i, hx: k.x, hz: k.z, x: k.x, z: k.z, tx: k.x, tz: k.z, yaw: 0, hp: 120, max: 120, r: .42, alive: true, t: 0, wait: 1, hop: 0, cd: 0, mad: null, slow: 0, slowT: 0, stun: 0 }; }
   _place(h, s, k = 0) { const a = k * 2.4 + .6, d = k ? .7 + k * .28 : 0; h.x = s.x + sin(a) * d + (this._r() - .5) * .5; h.z = s.z + cos(a) * d + (this._r() - .5) * .5; this.push(h, h.r); h.yaw = atan2(-h.x, -h.z); h.vx = h.vz = 0; }
@@ -154,7 +154,7 @@ export class Sim {
     this.stepShots(dt, frozen); this.stepWorld(dt, frozen); if (this.mode === 'siege') this.stepSiege(dt, frozen); return this.events;
   }
   solidBody(h) { return this.target(h) && !h.dash && !h.pull && !h.run && h.phase <= 0; }
-  bump(a, b) { if (!this.solidBody(a) || !this.solidBody(b)) return; const dx = b.x - a.x, dz = b.z - a.z, q = a.r + b.r, d2 = dx * dx + dz * dz; if (d2 >= q * q) return; const d = Math.sqrt(d2) || .01, k = (q - d) * (a.team === b.team ? .12 : .5); if (!a.froz) this.move(a, -dx / d * k, -dz / d * k, a.r); if (!b.froz) this.move(b, dx / d * k, dz / d * k, b.r); }
+  bump(a, b) { if (!this.solidBody(a) || !this.solidBody(b)) return; const dx = b.x - a.x, dz = b.z - a.z, q = a.r + b.r, d2 = dx * dx + dz * dz; if (d2 >= q * q) return; const d = Math.sqrt(d2) || .01, k = (q - d) * (a.team === b.team ? .3 : .5); if (!a.froz) this.move(a, -dx / d * k, -dz / d * k, a.r); if (!b.froz) this.move(b, dx / d * k, dz / d * k, b.r); }
   busy(h) { return h.act && !(h.act.k === 'atk' && h.act.done); }
   tick(h, dt) { // clocks on a hero
     for (const k in h.cd) if (h.cd[k] > 0) h.cd[k] = max(0, h.cd[k] - dt * (k === 'atk' && h.winter > 0 ? SKILLS.neva.r.rate : 1));
@@ -177,7 +177,8 @@ export class Sim {
     if (h.run) return this.stepRun(h, u, aim, hypot(ax, az), dt);
     for (const k of ['q', 'e', 'r', 'item', 'use']) if (u[k]) { if (!OPENS[k] || this.can(h, k)) h.buf = { k, t: .28 }; } if (h.buf) { h.buf.t -= dt; if (h.buf.t <= 0) h.buf = null; }
     if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item }; this.ev('act', { id: h.id, k: 'item', item: h.item }); } } else if (h.cd[k] <= 0) { h.buf = null; this.cast(h, k, aim, u); } }
-    if (u.atk && !h.act && h.cd.atk <= 0) { const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q }); }
+    if (u.atk) h.wish = .1; else if (!u.face) h.wish = 0; else if (h.wish > 0) h.wish -= dt; // a wish that comes a moment too early still counts; walking off drops it
+    if (h.wish > 0 && !h.act && h.cd.atk <= 0) { h.wish = 0; const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q }); }
     let sp = h.b.sp * (h.slowT > 0 ? 1 - h.slow : 1) * (h.haste > 0 ? 1 + ITEM.boots.fast : 1) * (h.invis > 0 ? 1 + SKILLS.flick.q.fast : 1) * (h.root > 0 ? 0 : 1) * (h.hold > 0 ? .3 : 1); if (h.act) sp *= h.act.mv; if (h.hold > 0) h.hold -= dt;
     let mx = u.mx || 0, mz = u.mz || 0; const ml = hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } const k = 1 - Math.exp(-16 * dt); h.vx += (mx * sp - h.vx) * k; h.vz += (mz * sp - h.vz) * k;
     if (h.act && h.act.aim !== undefined && !(h.act.k === 'atk' && !h.act.done)) { if (h.act.track && h.act.t < h.act.track) h.act.aim += clamp(wrap(aim - h.act.aim), -1.1 * dt, 1.1 * dt); if (h.act.free) this.turn(h, ml > .1 ? atan2(mx, mz) : h.yaw, 16, dt); else this.turn(h, h.act.aim, 26, dt); } else { if (h.act) h.act.aim = aim; this.turn(h, u.face ? aim : ml > .1 && !h.act ? atan2(mx, mz) : h.act ? aim : h.yaw, 16, dt); }

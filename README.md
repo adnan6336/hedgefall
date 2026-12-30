@@ -2,7 +2,15 @@
 
 Play: https://hedgefall.adnanasif1994.workers.dev
 
-A low-poly hero brawl for the browser. Five heroes with three skills each, a hedge maze with treasure to use on the others, first to 12 takedowns. Play alone against the computer, or online with up to five people in a room; computers fill the empty places.
+A low-poly hero brawl for the browser. Ten heroes with three skills each and treasure to use on the others. Play alone against the computer, or online with up to ten people in a room; computers fill the empty places.
+
+| Mode | How it is won |
+| --- | --- |
+| Free for all | Everybody against everybody in the maze. First to 12 takedowns, or the most in five minutes |
+| Team fight, 2 v 2, 3 v 3 or 5 v 5 | You come back after 10 seconds, but a team that is down all at once loses the round. The host picks 1, 2 or 3 knock-outs to win |
+| Base attack | Its own map with two roads, soldiers and towers. Break the other side's Heart |
+
+The first skill is open from the start, the second opens at level 3 and the third at level 5. Pointing at a skill, a treasure or a hero's bars shows the exact numbers.
 
 ## Put it online (your own Cloudflare account)
 
@@ -22,7 +30,7 @@ Wrangler prints the address. If this repository is connected to a Worker in the 
 
 ## Playing with friends
 
-**With friends** on the hero screen, then **Create a room**. Send the link or the five-letter code. The host picks how strong the computers are (or None) and starts the match. Someone who comes late takes over a computer hero; if someone leaves, the computer takes over theirs.
+**With friends** on the hero screen, then **Create a room**. Send the link or the five-letter code. The host picks the mode, the team size and how strong the computers are (or None), and starts the match. In a team mode everybody can switch sides while there is room. Someone who comes late takes over a computer hero; if someone leaves, the computer takes over theirs.
 
 ## When a network blocks WebSockets
 
@@ -32,16 +40,21 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 
 | File | What it does |
 | --- | --- |
-| `public/js/sim.js`, `map.js`, `bots.js` | The rules, the maze and the computer players. The room and the solo game use the same files |
+| `public/js/rules.js` | Every number of the game: heroes, skills, levels, treasures, modes, towers. The rules and the hover texts both read it |
+| `public/js/sim.js`, `map.js`, `bots.js` | The rules, both maps and the computer players. The room and the solo game use the same files |
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
 | `server/room.mjs`, `server/worker.mjs` | Seats, host settings, the running match |
-| `public/js/heroes/` | The five models with their skeletons and animations |
+| `public/js/heroes/` | The ten models with their skeletons and animations |
 | `public/js/mesh.js`, `rig.js`, `view.js`, `world.js`, `props.js`, `fx.js` | Modelling kit, animation, drawing |
 
 three.js (in `public/vendor`) is included under the MIT licence.
 
-## Changing hero numbers
+## Changing numbers
 
-Health, speed, attacks and cooldowns are at the top of `public/js/sim.js`; skill damage is in `fire` and `stepWorld` in the same file. After a change run `node tools/balance.mjs 600 40` and `ORD=1 node tools/balance.mjs 600 40` (aimed by hand, and click-to-attack): every hero should win roughly a fifth of the five-hero matches. Then raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.
+Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:
+
+1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says.
+2. `node tools/balance.mjs 260 8 150 40` and the same with `ORD=1` in front (click-to-attack play) lets the computers fight. Free for all: a fair share is 17%. Team fight and base: 50%. One on one: 50%.
+3. Raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.

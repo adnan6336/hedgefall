@@ -27,7 +27,7 @@ export function heroIn(h, a, body) { // body: also take the place in the garden
 }
 
 // ---- my own hero in full, so my screen can carry on from exactly here
-const TIMERS = ['stun', 'root', 'slowT', 'slow', 'haste', 'giant', 'winter', 'invis', 'hold', 'guard', 'reveal', 'amb', 'untouch', 'bub', 'sleep', 'fury', 'phase', 'shell', 'spin'];
+const TIMERS = ['stun', 'root', 'slowT', 'slow', 'haste', 'giant', 'winter', 'invis', 'hold', 'guard', 'reveal', 'amb', 'untouch', 'bub', 'sleep', 'fury', 'phase', 'shell', 'spin', 'wish'];
 export function meOut(h) {
   return [M(h.x), M(h.z), M(h.vx), M(h.vz), M(h.yaw), TIMERS.map(k => M(Math.max(0, h[k] || 0))), ['atk', 'q', 'e', 'r'].map(k => M(h.cd[k])),
     h.act ? [h.act.k, M(h.act.t), M(h.act.w), M(h.act.d), M(h.act.mv), M(h.act.aim ?? h.yaw), h.act.done ? 1 : 0, M(h.act.track || 0), h.act.item || 0, h.act.free ? 1 : 0, h.act.px === undefined ? 0 : [C(h.act.px), C(h.act.pz)]] : 0,

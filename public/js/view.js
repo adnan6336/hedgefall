@@ -34,7 +34,7 @@ class HeroView {
     this.grow = 1; this.fade = 1; this.flash = 0; this.p = null; this.shade = 1; this.color = INFO[key].color; this.tint = 0; this.spinIn = 0;
   }
   xray(scene) { const m = new THREE.ShaderMaterial({ vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(transformed,1.); }', fragmentShader: 'precision mediump float; uniform vec3 uC; void main(){ if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.) discard; gl_FragColor=vec4(uC,1.); }', uniforms: { uC: { value: new THREE.Color(this.color) } }, depthFunc: THREE.GreaterDepth, depthWrite: false }); const x = new THREE.SkinnedMesh(this.b.mesh.geometry, m); x.bind(this.b.mesh.skeleton, new THREE.Matrix4()); x.frustumCulled = false; x.renderOrder = 2.5; this.root.add(x); this.xr = x; }
-  dispose(scene) { scene.remove(this.root); this.b.mat.dispose(); this.b.shadow.material.dispose(); }
+  dispose(scene) { scene.remove(this.root); this.b.mat.dispose(); this.b.shadow.material.dispose(); this.b.mesh.skeleton.dispose(); if (this.xr) this.xr.material.dispose(); }
 }
 
 export class View {
@@ -72,7 +72,7 @@ export class View {
   pick(i) { this.sel = i; const h = this.heroes[i]; if (h) h.an.play('win'); }
   menuFrame(dt, panel) { // panel: share of the width covered on the right (0..1), or below 0 for a phone
     this.t += dt; time.value = this.t; const phone = this.w < this.h; const wide = phone ? 1.5 : 3.6 + 2.6 * Math.max(1, this.cam.aspect); this.heroes.forEach((h, i) => { h.root.visible = i === this.sel || Math.abs(h.x - (this.camX ?? h.x)) < wide; if (!h.root.visible) return; h.step = damp(h.step, i === this.sel ? 1 : 0, 7, dt); const z = h.z + h.step * 1.5, v = (z - (h.lz ?? z)) / Math.max(dt, .001); h.lz = z; const yaw = -h.x * .05 + (i === this.sel ? 0 : Math.sign(this.heroes[this.sel].x - h.x) * .22); h.yaw = lerpA(h.yaw, yaw, 1 - Math.exp(-6 * dt)); h.an.update({ dt, x: h.x, z, yaw: h.yaw, vx: 0, vz: v, scale: h.size }); h.root.position.set(h.x, 0, z); h.root.rotation.y = h.yaw; h.root.scale.setScalar(h.size); walkers.value[i].set(h.x, z, 0); });
-    const s = this.heroes[this.sel]; const cx = s.x * (phone ? 1 : .9); this.camX = this.camX === undefined ? cx : damp(this.camX, cx, 4, dt); const D = phone ? 10.5 : clamp(8.6 * 1.9 / this.cam.aspect, 8.4, 14); this.cam.position.set(this.camX + Math.sin(this.t * .25) * .25, 2.75, 6.8 + D); this.cam.lookAt(this.camX, phone ? .25 : 1.05, 5.5);
+    const s = this.heroes[this.sel]; const cx = s.x * (phone ? 1 : .9); this.camX = this.camX === undefined ? cx : damp(this.camX, cx, 4, dt); const D = phone ? 12.5 : clamp(8.6 * 1.9 / this.cam.aspect, 8.4, 14); this.cam.position.set(this.camX + Math.sin(this.t * .25) * .25, 2.75, 6.8 + D); this.cam.lookAt(this.camX, phone ? -.75 : 1.05, 5.5);
     if (panel > 0 && !phone) this.cam.setViewOffset(this.w, this.h, this.w * panel * .5, 0, this.w, this.h); else this.cam.clearViewOffset(); fogU.uFogP.value.set(0, 4, 24, 46);
     const now = this.heroes.filter(h => h.root.visible).map((h, i) => ({ type: 'me', x: h.x, z: h.lz, r: 1.05 + h.step * .15, yaw: h.yaw, col: h.color, a: .35 + .65 * h.step })); this.fx.frame(dt, now); this.r.render(this.scene, this.cam);
   }

@@ -4,15 +4,15 @@
 
 export const HEROES = {
   gnomon:  { hp: 920,  sp: 5.15, r: .58, atk: { melee: 2.55, arc: 1.15, dmg: 87, cd: .95, wind: .27 }, mv: .72 },
-  fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.45, arc: 1.05, dmg: 80, cd: 1.05, wind: .32 }, mv: .72 },
-  flick:   { hp: 740,  sp: 5.35, r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 52, cd: .46, wind: .13 }, mv: .9 },
+  fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.45, arc: 1.05, dmg: 84, cd: 1.05, wind: .32 }, mv: .72 },
+  flick:   { hp: 770,  sp: 5.35, r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 52, cd: .46, wind: .13 }, mv: .9 },
   neva:    { hp: 735,  sp: 5.15, r: .46, atk: { range: 10.2, dmg: 70, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
   tatters: { hp: 820,  sp: 5.1,  r: .48, atk: { range: 10.8, dmg: 102, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
   rollo:   { hp: 1060, sp: 4.95, r: .6,  atk: { melee: 2.4, arc: 1.1, dmg: 85, cd: 1.0, wind: .28 }, mv: .74 },
   wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 9.6, dmg: 74, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
   morel:   { hp: 860,  sp: 5.0, r: .5,  atk: { range: 9.2, dmg: 75, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
   digby:   { hp: 890,  sp: 5.0,  r: .52, atk: { melee: 2.25, arc: 1.1, dmg: 75, cd: .85, wind: .22 }, mv: .76 },
-  saffi:   { hp: 840,  sp: 5.3,  r: .48, atk: { melee: 2.35, arc: 1.2, dmg: 71, cd: .68, wind: .17 }, mv: .84 },
+  saffi:   { hp: 830,  sp: 5.3,  r: .48, atk: { melee: 2.35, arc: 1.2, dmg: 69, cd: .68, wind: .17 }, mv: .84 },
 };
 export const ORDER = Object.keys(HEROES), NAME = Object.fromEntries(ORDER.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
 
@@ -57,8 +57,8 @@ export const SKILLS = {
     r: { c: 40, w: .34, d: .65, mv: .1, dmg: 250, range: 17, r: 3.1, v: 10 } },
   saffi: {
     q: { c: 8, w: .20, d: .42, mv: .4, dmg: 72, range: 7.6, v: 17 },
-    e: { c: 11, w: .08, d: 1.35, mv: .95, tick: 25, r: 2.35, t: 1.2 },
-    r: { c: 42, w: .34, d: .70, mv: .2, dmg: 104, n: 8, range: 6.6, v: 15, hang: .35 } },
+    e: { c: 11, w: .08, d: 1.35, mv: .95, tick: 21, r: 2.35, t: 1.2 },
+    r: { c: 42, w: .34, d: .70, mv: .2, dmg: 96, n: 8, range: 6.6, v: 15, hang: .35 } },
 };
 /** The level that opens a skill. */
 export const OPENS = { q: 1, e: 3, r: 5 };

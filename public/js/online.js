@@ -20,7 +20,7 @@ class Mirror extends Sim {
   }
   mine(u, dt) { // one tick of my hero, by the same rules the room uses
     const h = this.heroes[this.me]; this.stepHero(h, u, dt); for (const z of this.zones) if (z.kind === 'whirl' && this.heroes[z.owner].team !== h.team && h.guard <= 0 && !h.run && Math.hypot(z.x - h.x, z.z - h.z) < z.r + h.r) this.drag(z, h, dt);
-    if (this.solidBody(h)) for (const o of this.heroes) if (o !== h && this.solidBody(o)) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || .01, q = h.r + o.r, w = o.team === h.team ? .12 : .5; if (d < q) this.move(h, dx / d * (q - d) * w, dz / d * (q - d) * w, h.r); }
+    if (this.solidBody(h)) for (const o of this.heroes) if (o !== h && this.solidBody(o)) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || .01, q = h.r + o.r, w = o.team === h.team ? .3 : .5; if (d < q) this.move(h, dx / d * (q - d) * w, dz / d * (q - d) * w, h.r); }
   }
 }
 
