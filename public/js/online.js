@@ -3,13 +3,14 @@
 //  - everyone else is shown a moment late, so their movement can be drawn as a smooth line between two reports;
 //  - things I caused (hits, arrows) are shown the moment the room confirms them.
 import { Sim, SKILLS, ITEM, SIEGE } from './sim.js';
+import { MAGNET } from './rules.js';
 import { packIn, readIn, heroIn, meIn, dropIn, TICK } from './wire.js';
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * t; };
 const MINE = new Set(['act', 'swing', 'shoot']); // what my own screen may announce before the room does
 
 class Mirror extends Sim {
-  constructor(o, me) { super(o); this.me = me; this.live = false; this.out = []; this.ghosts = []; this.events = []; this.guess = {}; }
-  ev(t, o) { if (this.live && MINE.has(t)) { this.out.push({ t, ...o }); if (t === 'act') this.guess[o.k] = 1.6; } }
+  constructor(o, me) { super(o); this.me = me; this.live = false; this.said = []; this.ghosts = []; this.events = []; this.guess = {}; }
+  ev(t, o) { if (this.live && MINE.has(t)) { this.said.push({ t, ...o }); if (t === 'act') this.guess[o.k] = 1.6; } }
   pickups() {} use() {} hurt() { return 0; } unveil(h) { h.invis = 0; } area() {} smash() {} blast() {} spill() {} stepSiege() {} burstShell(h) { h.shell = 0; if (h.act && h.act.k === 'e') h.act = null; }
   fire(h, a) { // only what carries or shows my own hero; damage is the room's business
     const k = h.key + '.' + a.k; if (a.k === 'atk') { const A = h.b.atk; h.invis = 0; h.guard = 0; if (!this.live) return; if (A.melee) this.ev('swing', { id: h.id, n: 0, aim: a.aim }); else { const v = A.v, g = { id: 'g' + this.uid++, owner: h.id, kind: A.kind, x: h.x + Math.sin(a.aim) * .7, z: h.z + Math.cos(a.aim) * .7, vx: Math.sin(a.aim) * v, vz: Math.cos(a.aim) * v, left: A.range, age: 0, sid: 0 }; this.ghosts.push(g); this.ev('shoot', { id: h.id, s: g.id, kind: A.kind }); } return; }
@@ -40,7 +41,7 @@ export class Online {
   server() { return performance.now() / 1000 - this.base; } // the room's clock, as best we know
 
   tick(u) { // 60 times a second
-    const S = this.S, h = S.heroes[this.me], dt = TICK; S.out = []; for (const k in S.guess) if ((S.guess[k] -= dt) <= 0) delete S.guess[k];
+    const S = this.S, h = S.heroes[this.me], dt = TICK; S.said = []; for (const k in S.guess) if ((S.guess[k] -= dt) <= 0) delete S.guess[k];
     // 1. correct my hero with the newest report, then replay what the room had not seen yet
     if (this.fresh) { this.fresh = false; this.correct(h); } S.now = this.server();
     // 2. this tick's hands: shown now, sent in a moment
@@ -48,7 +49,7 @@ export class Online {
     this.app.view.snap(); if (!this.driven(h) && !S.over) { S.live = true; S.mine(v, dt); S.live = false; }
     const k = Math.exp(-11 * dt); h.ox *= k; h.oz *= k;
     // 3. everyone else, a moment ago
-    const ev = [...S.out]; this.world(dt, ev); for (const e of this.due) this.own(e, ev); this.due = []; this.fly(dt); return ev;
+    const ev = [...S.said]; this.world(dt, ev); for (const e of this.due) this.own(e, ev); this.due = []; this.fly(dt); return ev;
   }
   flush() { if (!this.out.length) return; this.net.send({ t: 'i', n: this.seq - this.out.length + 1, u: this.out }); this.out = []; }
   correct(h) {
@@ -85,7 +86,7 @@ export class Online {
     for (const z of S.zones) if (z.kind === 'wave') { const v = SKILLS.wick.r.v * (z.owner === this.me ? dn : da); z.x += Math.sin(z.a0) * v; z.z += Math.cos(z.a0) * v; }
     { const e = 1 - Math.exp(-12 * dt); for (const t of S.troops) { const d = Math.max(0, Math.min(.25, rt - t.T)); t.x += (t.sx + t.vx * d - t.x) * e; t.z += (t.sz + t.vz * d - t.z) * e; t.yaw = turn(t.yaw, t.sy, e); t.hop += dt * Math.hypot(t.vx, t.vz) * .75; } if (S.waveT > 0) S.waveT -= dt; }
     // seeds hop to whoever is close, as in the room
-    for (const d of S.drops) { d.t += dt; if (d.kind === 'seed' && d.t > .3) for (const h of S.heroes) if (h.dead <= 0) { const q = Math.hypot(d.x - h.x, d.z - h.z); if (q < 2) { const s = Math.min(1, 11 * dt / (q || 1)); d.x += (h.x - d.x) * s; d.z += (h.z - d.z) * s; } } }
+    for (const d of S.drops) { d.t += dt; if (d.kind === 'seed' && d.t > .3) for (const h of S.heroes) if (h.dead <= 0) { const q = Math.hypot(d.x - h.x, d.z - h.z); if (q < (h.b.atk.melee ? MAGNET.near : MAGNET.far)) { const s = Math.min(1, 11 * dt / (q || 1)); d.x += (h.x - d.x) * s; d.z += (h.z - d.z) * s; } } }
     for (const q of S.ice) q.t += dt; for (const q of S.decoys) q.t += dt; S.t = S.now;
   }
   seeds(b) { const S = this.S; if (b.dn) for (const d of b.dn) S.drops.push(dropIn(d)); if (b.dx) { const x = new Set(b.dx); S.drops = S.drops.filter(d => !x.has(d.id)); } }

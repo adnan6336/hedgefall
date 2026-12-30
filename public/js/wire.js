@@ -30,12 +30,12 @@ export function heroIn(h, a, body) { // body: also take the place in the garden
 const TIMERS = ['stun', 'root', 'slowT', 'slow', 'haste', 'giant', 'winter', 'invis', 'hold', 'guard', 'reveal', 'amb', 'untouch', 'bub', 'sleep', 'fury', 'phase', 'shell', 'spin'];
 export function meOut(h) {
   return [M(h.x), M(h.z), M(h.vx), M(h.vz), M(h.yaw), TIMERS.map(k => M(Math.max(0, h[k] || 0))), ['atk', 'q', 'e', 'r'].map(k => M(h.cd[k])),
-    h.act ? [h.act.k, M(h.act.t), M(h.act.w), M(h.act.d), M(h.act.mv), M(h.act.aim ?? h.yaw), h.act.done ? 1 : 0, M(h.act.track || 0), h.act.item || 0, h.act.free ? 1 : 0] : 0,
+    h.act ? [h.act.k, M(h.act.t), M(h.act.w), M(h.act.d), M(h.act.mv), M(h.act.aim ?? h.yaw), h.act.done ? 1 : 0, M(h.act.track || 0), h.act.item || 0, h.act.free ? 1 : 0, h.act.px === undefined ? 0 : [C(h.act.px), C(h.act.pz)]] : 0,
     h.dash ? [M(h.dash.vx), M(h.dash.vz), M(h.dash.t), h.dash.ghost ? 1 : 0, M(h.dash.x || 0), M(h.dash.z || 0), h.dash.soft ? 1 : 0] : 0, h.pull ? 1 : 0, h.item || 0, h.buf ? [h.buf.k, M(h.buf.t)] : 0, h.combo, h.wellT ? M(h.wellT) : 0, h.run ? [h.run.k, M(h.run.t), M(h.run.a)] : 0];
 }
 export function meIn(h, a) {
   h.x = a[0] / 1000; h.z = a[1] / 1000; h.vx = a[2] / 1000; h.vz = a[3] / 1000; h.yaw = a[4] / 1000; TIMERS.forEach((k, i) => h[k] = a[5][i] / 1000); ['atk', 'q', 'e', 'r'].forEach((k, i) => h.cd[k] = a[6][i] / 1000);
-  const c = a[7]; h.act = c ? { k: c[0], t: c[1] / 1000, w: c[2] / 1000, d: c[3] / 1000, mv: c[4] / 1000, aim: c[5] / 1000, done: !!c[6], track: c[7] / 1000, item: c[8] || undefined, free: !!c[9] } : null;
+  const c = a[7]; h.act = c ? { k: c[0], t: c[1] / 1000, w: c[2] / 1000, d: c[3] / 1000, mv: c[4] / 1000, aim: c[5] / 1000, done: !!c[6], track: c[7] / 1000, item: c[8] || undefined, free: !!c[9], ...(c[10] ? { px: c[10][0] / 100, pz: c[10][1] / 100 } : {}) } : null;
   const d = a[8]; h.dash = d ? { vx: d[0] / 1000, vz: d[1] / 1000, t: d[2] / 1000, ghost: !!d[3], x: d[4] / 1000, z: d[5] / 1000, soft: !!d[6] } : null; h.pull = a[9] ? { by: -1 } : null; h.item = a[10] || null; h.buf = a[11] ? { k: a[11][0], t: a[11][1] / 1000 } : null; h.combo = a[12]; h.wellT = a[13] / 1000; h.run = a[14] ? { k: a[14][0], t: a[14][1] / 1000, a: a[14][2] / 1000, hit: [], seen: new Set() } : null;
 }
 

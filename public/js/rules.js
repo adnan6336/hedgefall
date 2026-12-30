@@ -5,14 +5,14 @@
 export const HEROES = {
   gnomon:  { hp: 920,  sp: 5.15, r: .58, atk: { melee: 2.55, arc: 1.15, dmg: 87, cd: .95, wind: .27 }, mv: .72 },
   fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.45, arc: 1.05, dmg: 80, cd: 1.05, wind: .32 }, mv: .72 },
-  flick:   { hp: 730,  sp: 5.5,  r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 55, cd: .46, wind: .13 }, mv: .9 },
-  neva:    { hp: 735,  sp: 5.15, r: .46, atk: { range: 10.2, dmg: 71, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
-  tatters: { hp: 820,  sp: 5.1,  r: .48, atk: { range: 11.2, dmg: 106, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
-  rollo:   { hp: 1020, sp: 4.85, r: .6,  atk: { melee: 2.3, arc: 1.1, dmg: 78, cd: 1.0, wind: .28 }, mv: .74 },
-  wick:    { hp: 700,  sp: 5.0,  r: .46, atk: { range: 9.4, dmg: 66, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
-  morel:   { hp: 780,  sp: 4.95, r: .5,  atk: { range: 8.8, dmg: 62, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
-  digby:   { hp: 860,  sp: 5.0,  r: .52, atk: { melee: 2.25, arc: 1.1, dmg: 72, cd: .85, wind: .22 }, mv: .76 },
-  saffi:   { hp: 790,  sp: 5.4,  r: .48, atk: { melee: 2.35, arc: 1.2, dmg: 68, cd: .68, wind: .17 }, mv: .84 },
+  flick:   { hp: 740,  sp: 5.35, r: .46, atk: { melee: 2.0, arc: 1.15, dmg: 52, cd: .46, wind: .13 }, mv: .9 },
+  neva:    { hp: 735,  sp: 5.15, r: .46, atk: { range: 10.2, dmg: 70, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
+  tatters: { hp: 820,  sp: 5.1,  r: .48, atk: { range: 10.8, dmg: 102, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
+  rollo:   { hp: 1060, sp: 4.95, r: .6,  atk: { melee: 2.4, arc: 1.1, dmg: 85, cd: 1.0, wind: .28 }, mv: .74 },
+  wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 9.6, dmg: 74, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
+  morel:   { hp: 860,  sp: 5.0, r: .5,  atk: { range: 9.2, dmg: 75, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
+  digby:   { hp: 890,  sp: 5.0,  r: .52, atk: { melee: 2.25, arc: 1.1, dmg: 75, cd: .85, wind: .22 }, mv: .76 },
+  saffi:   { hp: 840,  sp: 5.3,  r: .48, atk: { melee: 2.35, arc: 1.2, dmg: 71, cd: .68, wind: .17 }, mv: .84 },
 };
 export const ORDER = Object.keys(HEROES), NAME = Object.fromEntries(ORDER.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
 
@@ -30,7 +30,7 @@ export const SKILLS = {
   flick: {
     q: { c: 12, w: .10, d: .30, mv: 1, t: 4.2, dmg: 60, fast: .2 },
     e: { c: 9, w: .10, d: .24, mv: .1, dmg: 60, range: 8.2, stun: .4 },
-    r: { c: 52, w: .05, d: .1, mv: 0, dmg: 47, n: 6, r: 6.2 } },
+    r: { c: 52, w: .05, d: .1, mv: 0, dmg: 50, n: 6, r: 6.2 } },
   neva: {
     q: { c: 8, w: .28, d: .55, mv: .3, dmg: 74, n: 5, range: 8, slow: .36, slowT: 1.5 },
     e: { c: 13, w: .24, d: .50, mv: .1, range: 6.5, t: 3.6 },
@@ -38,9 +38,9 @@ export const SKILLS = {
   tatters: {
     q: { c: 10, w: .24, d: .50, mv: .3, tick: 18, r: 2.5, t: 3.6, range: 9.5, slow: .32 },
     e: { c: 10, w: .02, d: .42, mv: 0, dmg: 95, r: 2.3, t: 5, hp: 150, slow: .4, slowT: 1.2 },
-    r: { c: 40, w: 1.1, d: 1.5, mv: 0, dmg: 295, track: .75 } },
+    r: { c: 40, w: 1.1, d: 1.5, mv: 0, dmg: 250, track: .75 } },
   rollo: {
-    q: { c: 11, w: .22, d: .30, mv: .1, dmg: 95, t: 1.25, v: 11.5, stun: .55 },
+    q: { c: 11, w: .22, d: .30, mv: .1, dmg: 95, t: 1.25, v: 11.5, stun: .5 },
     e: { c: 12, w: .10, d: 2.4, mv: .45, t: 2.3, cut: .65, dmg: 65, share: .5, most: 170, r: 3.0 },
     r: { c: 42, w: .20, d: .95, mv: 0, dmg: 205, range: 8, r: 3.7, stun: 1.0, air: .55 } },
   wick: {
@@ -48,9 +48,9 @@ export const SKILLS = {
     e: { c: 12, w: .26, d: .50, mv: .2, dmg: 85, range: 8.5, r: 2.0, wait: .6, stun: 1.1 },
     r: { c: 42, w: .50, d: .85, mv: 0, dmg: 235, range: 15, r: 1.9, v: 12, burn: 90, burnT: 3 } },
   morel: {
-    q: { c: 9, w: .24, d: .48, mv: .3, heal: 52, dps: 36, r: 2.8, t: 3.5, range: 8 },
-    e: { c: 13, w: .24, d: .50, mv: .3, dmg: 50, range: 8.5, r: 2.2, sleep: 1.9 },
-    r: { c: 44, w: .40, d: .75, mv: .1, heal: 58, r: 5.6, t: 6, cut: .3, slow: .35 } },
+    q: { c: 9, w: .24, d: .48, mv: .3, heal: 44, dps: 54, r: 2.8, t: 3.5, range: 8 },
+    e: { c: 13, w: .24, d: .50, mv: .3, dmg: 60, range: 8.5, r: 2.2, sleep: 1.9 },
+    r: { c: 44, w: .40, d: .75, mv: .1, heal: 50, r: 5.6, t: 6, cut: .3, slow: .35 } },
   digby: {
     q: { c: 11, w: .24, d: .50, mv: .2, dmg: 34, every: .8, range: 7.5, hp: 190, t: 10, reach: 3 },
     e: { c: 12, w: .22, d: .30, mv: 0, dmg: 95, r: 2.0, t: 1.5, v: 8.6, stun: .55 },
@@ -58,11 +58,12 @@ export const SKILLS = {
   saffi: {
     q: { c: 8, w: .20, d: .42, mv: .4, dmg: 72, range: 7.6, v: 17 },
     e: { c: 11, w: .08, d: 1.35, mv: .95, tick: 25, r: 2.35, t: 1.2 },
-    r: { c: 42, w: .34, d: .70, mv: .2, dmg: 92, n: 8, range: 6.6, v: 15, hang: .35 } },
+    r: { c: 42, w: .34, d: .70, mv: .2, dmg: 104, n: 8, range: 6.6, v: 15, hang: .35 } },
 };
 /** The level that opens a skill. */
 export const OPENS = { q: 1, e: 3, r: 5 };
 export const LEVELS = [0, 6, 15, 27, 42, 60, 82, 108, 138, 172];
+export const MAGNET = { near: 2.0, far: 3.4 }; // seeds hop to a hero from this far; shooters stand further away, so theirs come from further
 export const GROW = { dmg: .06, hp: .07 }; // per level
 
 export const ITEM = {
@@ -76,12 +77,13 @@ export const CHEST = { bomb: 3, snare: 2, boots: 2, bark: 3, bell: 2, shove: 3, 
 export const MODES = {
   ffa: { map: 'maze', len: 300, fill: 6 },
   team: { map: 'maze', len: 300, team: true, sizes: [2, 3, 5], back: 10, backLvl: 0, end: 100, rich: 2 }, // back: seconds to respawn · rich: seeds count double, so the big skills open in a short match
-  siege: { map: 'lanes', len: 840, team: true, sizes: [2, 3, 5], back: 6, backLvl: 1.3 },
+  siege: { map: 'lanes', len: 900, team: true, sizes: [2, 3, 5], back: 6, backLvl: 1.3 },
 };
 export const SIEGE = {
   first: 6, every: 22, melee: 3, ranged: 1, xp: 1, near: 10, // soldiers
   foot: { hp: 250, dmg: 21, cd: 1, reach: 1.15, r: .4, sp: 2.9 }, bow: { hp: 165, dmg: 25, cd: 1.3, reach: 6.2, r: .38, sp: 2.9 }, grow: .09, // stronger every minute
-  tower: [{ hp: 1500 }, { hp: 1900 }, { hp: 3000 }], dmg: 92, foot2: 125, cd: 1.0, range: 8.2, ramp: .25, skill: .45, seeds: 6,
+  tower: [{ hp: 2300 }, { hp: 2700 }, { hp: 4200 }], dmg: 96, foot2: 150, cd: 1.0, range: 8.2, ramp: .25, skill: .45, seeds: 6,
+  close: .35, // close-up fighters take this much less from towers and soldiers
 };
 /** Who plays: the people first, then computers until the sides are full. set: { mode, size, level }. */
 export const LEVEL = { easy: .25, normal: .6, hard: .95 };

@@ -1,7 +1,7 @@
 // The rules of Hedgefall. No drawing, no sound, no DOM: step(dt, inputs) moves the world and
 // fills this.events, which the screen turns into animation. The room server runs this same file.
 import { getMap, CELL, roundR } from './map.js';
-import { HEROES, SKILLS, OPENS, LEVELS, GROW, ITEM, CHEST, RARE, MODES, SIEGE, ORDER } from './rules.js';
+import { HEROES, SKILLS, OPENS, LEVELS, GROW, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, MAGNET } from './rules.js';
 export { HEROES, SKILLS, OPENS, LEVELS, ITEM, CHEST, RARE, MODES, SIEGE, ORDER };
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, max, min, round, abs } = Math;
@@ -285,7 +285,7 @@ export class Sim {
   }
   nearUse(h) { for (const l of this.levers) if (dist(l, h) < 2.3 && this.gates[l.gate].shut <= 0) return { k: 'lever', x: l.x, z: l.z }; for (const w of this.wells) if (dist(w, h) < 1.9 && !(h.wellT > this.t)) return { k: 'well', x: w.x, z: w.z }; return null; }
   pickups(h, dt, ml) {
-    for (const d of this.drops) { if (d.gone || d.t < .3) continue; const q = dist(d, h); if (d.kind === 'seed') { if (q < 2.0) { const s = 11 * dt / (q || 1); d.x += (h.x - d.x) * min(1, s); d.z += (h.z - d.z) * min(1, s); } if (q < .7) { d.gone = true; this.gain(h, d.v); } } else if (q < 1.1 && !h.item) { d.gone = true; h.item = d.kind; this.ev('got', { id: h.id, item: d.kind }); } }
+    for (const d of this.drops) { if (d.gone || d.t < .3) continue; const q = dist(d, h); if (d.kind === 'seed') { if (q < (h.b.atk.melee ? MAGNET.near : MAGNET.far)) { const s = 11 * dt / (q || 1); d.x += (h.x - d.x) * min(1, s); d.z += (h.z - d.z) * min(1, s); } if (q < .7) { d.gone = true; this.gain(h, d.v); } } else if (q < 1.1 && !h.item) { d.gone = true; h.item = d.kind; this.ev('got', { id: h.id, item: d.kind }); } }
     for (const p of this.pears) if (p.alive && h.hp < h.max && dist(p, h) < 1.1) { p.alive = false; p.t = 20; this.heal(h, h.max * .32); this.ev('pear', { i: p.id, id: h.id }); }
     let near = null; for (const c of this.chests) if (!c.open && dist(c, h) < 1.75) near = c;
     if (near && !h.act && h.invis <= 0 && h.quiet > .4) { if (!h.opening || h.opening.i !== near.id) { h.opening = { i: near.id, t: 0 }; this.ev('opening', { id: h.id, i: near.id }); } h.opening.t += dt * (ml > .1 ? .5 : 1); if (h.opening.t >= 1.0) { h.opening = null; near.open = true; near.t = 20 + this._r() * 8; const it = bag[this._r() * bag.length | 0]; this.ev('chest', { i: near.id, id: h.id, item: it, x: near.x, z: near.z }); if (!h.item) { h.item = it; this.ev('got', { id: h.id, item: it }); } else this.drop(near.x, near.z, it); this.spill(near.x, near.z, 3, 1.4); } }
@@ -409,7 +409,7 @@ export class Sim {
     const L = this.troops; for (const t of L) if (t.hp > 0) this.stepTroop(t, dt, frozen);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z; if (abs(dx) > .9 || abs(dz) > .9) continue; const d = hypot(dx, dz) || .01, q = a.r + b.r; if (d < q) { const k = (q - d) * .5; a.x -= dx / d * k; a.z -= dz / d * k; b.x += dx / d * k; b.z += dz / d * k; } }
     for (const t of this.towers) if (t.alive) this.stepTower(t, dt);
-    for (const b of this.bolts) { b.t -= dt; if (b.t > 0) continue; b.gone = true; const o = b.to; if (b.k === 'hero') { if (o.dead <= 0) this.hurt(o, b.dmg, null); } else if (b.k === 'troop') this.hurtTroop(o, b.dmg, null); else if (b.k === 'decoy') { if (!o.gone) this.hitDecoy(o, b.dmg); } else this.hurtTower(o, b.dmg, null); }
+    for (const b of this.bolts) { b.t -= dt; if (b.t > 0) continue; b.gone = true; const o = b.to; if (b.k === 'hero') { if (o.dead <= 0) this.hurt(o, b.dmg * (o.b.atk.melee ? 1 - SIEGE.close : 1), null); } else if (b.k === 'troop') this.hurtTroop(o, b.dmg, null); else if (b.k === 'decoy') { if (!o.gone) this.hitDecoy(o, b.dmg); } else this.hurtTower(o, b.dmg, null); }
     this.bolts = this.bolts.filter(b => !b.gone); this.troops = L.filter(t => t.hp > 0);
   }
   stepTroop(t, dt, frozen) {
