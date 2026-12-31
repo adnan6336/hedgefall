@@ -3,7 +3,7 @@
 import { target } from './orders.js';
 export const VER = '5', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
 const R = Math.round, C = v => R(v * 100), M = v => R(v * 1000);
-export const EDGES = ['q', 'e', 'r', 'item', 'use'];
+export { EDGES } from './carry.js';
 
 // ---- one tick of a player's hands: steering, pointer, buttons, whom a skill is for, a new order (see orders.js)
 export const packIn = u => { const f = (u.hit ? 1 : 0) | (u.q ? 2 : 0) | (u.e ? 4 : 0) | (u.r ? 8 : 0) | (u.item ? 16 : 0) | (u.use ? 32 : 0) | (u.near ? 64 : 0) | (u.ax === undefined ? 128 : 0), a = [C(u.mx || 0), C(u.mz || 0), u.ax === undefined ? 0 : C(u.ax), u.az === undefined ? 0 : C(u.az), f]; if (u.tg || u.cmd) a.push(u.tg ? [u.tg.k, u.tg.id] : 0); if (u.cmd) a.push(u.cmd.map(v => typeof v === 'number' && !Number.isInteger(v) ? C(v) / 100 : v)); return a; };

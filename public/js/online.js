@@ -36,7 +36,8 @@ export class Online {
     this.snaps = []; this.seq = 1 + Math.floor(performance.now() * .06); this.pend = []; this.out = []; this.due = []; this.off = []; this.delay = .1; this.rt = null; this.acked = 0; this.quiet = 0; this.stat = { fix: 0 }; this.late = []; this.ahead = 0; this.aimed = new Set(); /* shots on their way to me */ this.base = performance.now() / 1000 - m.b.T / 1000;
     const S = this.S; S.drops = m.b.dn.map(dropIn); this.adopt(m.b); m.b.h.forEach((a, i) => heroIn(S.heroes[i], a, true)); S.t = m.b.T / 1000; this.latest = { ...m.b, at: performance.now() / 1000 }; meIn(S.heroes[this.me], m.my); S.heroes[this.me].ox = S.heroes[this.me].oz = 0;
   }
-  names(w) { w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; }); }
+  /** Who plays whom. True when a hero or a side changed, which only happens in the practice arena. */
+  names(w) { let fresh = false; w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; if (h.key !== q.key || h.team !== q.team) { this.S.recast(h, q.key); h.team = q.team; fresh = true; } }); return fresh; }
   driven(h) { return h.dead > 0 || h.froz || !!h.pull || h.act && h.act.k === 'cuts'; } // the room carries me; do not guess
 
   report(b) { // a report arrived

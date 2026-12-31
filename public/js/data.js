@@ -77,4 +77,5 @@ export const MODE = {
   ffa: ['Free for all', 'Everybody against everybody. First to 12 takedowns, or the most in five minutes.'],
   team: ['Team fight', 'Two teams in the maze. You come back after 10 seconds, but if your whole team is down at once, it is over.'],
   siege: ['Base attack', 'Two bases, two lanes, soldiers and towers. Destroy the Heart in the other base.'],
+  // the practice arena is not on this list: only its code leads there
 };

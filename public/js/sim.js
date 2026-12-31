@@ -96,7 +96,7 @@ export class Sim {
   may(h, o, k) { return k === 'hero' ? o.team !== h.team && this.target(o) : k === 'troop' || k === 'tower' ? o.team !== h.team : k === 'decoy' ? this.heroes[o.owner].team !== h.team : true; }
   /** In range, with nothing in between: only now does an attack begin. */
   within(h, o, k) { const p = this.where(o); return this.gap(h, o, k) <= this.reach(h) - this.slack && this.los(h.x, h.z, p.x, p.z); }
-  slack = 0;
+  slack = 0; early = []; // early: what happened between two ticks
   /** How far a skill or treasure reaches that is aimed at somebody, or 0 when it is aimed in another way. */
   unit(h, k) { return k === 'item' ? h.item && AIM[h.item] === 'unit' ? ITEM[h.item].range : 0 : SKILLS[h.key][k].type === 'unit' ? SKILLS[h.key][k].range : 0; }
   /** Everything h can see and hit. soft: false means only when somebody clicks right on it. y: how tall it is, for the mouse. */
@@ -190,7 +190,7 @@ export class Sim {
 
   // ---------- one tick
   step(dt, inputs) {
-    this.events = []; if (this.over) { this.t += dt; return this.events; } this.t += dt;
+    this.events = this.early; this.early = []; if (this.over) { this.t += dt; return this.events; } this.t += dt;
     if (this.t >= this.len) { if (this.mode === 'team') { if (!this.last) { this.last = true; for (const h of this.heroes) if (h.dead > 0) h.dead = 9999; this.ev('last', {}); } if (this.t > this.len + this.rule.end) this.finish(this.ahead()); } else this.finish(this.team ? this.ahead() : undefined); }
     for (const g of this.gates) if (g.shut > 0) { g.shut -= dt; if (g.shut <= 0) { g.shut = 0; this.ev('gate', { i: this.gates.indexOf(g), shut: false }); } }
     const domes = this.zones.filter(z => z.kind === 'dome'), frozen = domes.length ? (e, team) => domes.some(z => this.heroes[z.owner].team !== team && hypot(e.x - z.x, e.z - z.z) < z.r) : () => false;
@@ -271,7 +271,7 @@ export class Sim {
   strike(h, a) {
     const A = h.b.atk, o = this.find(a.tg), k = a.tg.k, amb = h.key === 'flick' && (h.invis > 0 || h.amb > 0); this.unveil(h); h.guard = 0; if (!o) return;
     if (!A.melee) { this.shot(h, { kind: A.kind, a: this.to(h, o), v: A.v, range: A.range, dmg: A.dmg, basic: true, to: { ...a.tg }, pierce: h.winter > 0, slow: h.winter > 0 ? SKILLS.neva.r.slow : 0 }); return; }
-    const ok = this.gap(h, o, k) <= this.reach(h) + LEASH, crit = q => { const back = h.key === 'flick' && q.yaw !== undefined && abs(wrap(atan2(q.x - h.x, q.z - h.z) - q.yaw)) < 1.0; return [(A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), back || amb]; }; let n = 0; if (ok) { const [d, c] = k === 'hero' ? crit(o) : [A.dmg, false]; n++; this.deal(h, o, k, d, { crit: c }); }
+    const ok = this.gap(h, o, k) <= this.reach(h) + LEASH, crit = q => { const back = h.key === 'flick' && q.yaw !== undefined && abs(wrap(atan2(q.x - h.x, q.z - h.z) - q.yaw)) < 1.0; return [(A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), back || amb]; }; let n = 0; if (ok) { const [d, c] = k === 'hero' ? crit(o) : [A.dmg, false]; n++; this.deal(h, o, k, d, { crit: c }); if (this.mode === 'drill') this.ev('land', { id: h.id }); }
     // whoever else stands right in front of him is hit too
     const R = this.reach(h), arc = e => e !== o && (hypot(e.x - h.x, e.z - h.z) < .9 + (e.r > .9 ? e.r : 0) || abs(wrap(atan2(e.x - h.x, e.z - h.z) - a.aim)) < A.arc); this.area(h.x, h.z, R, h.id, e => { if (!arc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const [d, c] = crit(e); n++; this.hurt(e, d, h, { crit: c }); });
     this.smash(h.x, h.z, R - .05, h, A.dmg, arc, true); this.ev('swing', { id: h.id, n, aim: a.aim, c: h.combo }); if (!ok) this.ev('miss', { id: h.id, o: [k, a.tg.id] });
@@ -350,8 +350,13 @@ export class Sim {
     if (near && !h.act && h.invis <= 0 && h.quiet > .4) { if (!h.opening || h.opening.i !== near.id) { h.opening = { i: near.id, t: 0 }; this.ev('opening', { id: h.id, i: near.id }); } h.opening.t += dt * (ml > .1 ? .5 : 1); if (h.opening.t >= 1.0) { h.opening = null; near.open = true; near.t = 20 + this._r() * 8; const it = bag[this._r() * bag.length | 0]; this.ev('chest', { i: near.id, id: h.id, item: it, x: near.x, z: near.z }); if (!h.item) { h.item = it; this.ev('got', { id: h.id, item: it }); } else this.drop(near.x, near.z, it); this.spill(near.x, near.z, 3, 1.4); } }
     else if (h.opening) h.opening = null;
   }
+  /** Practice only: the same place, another hero. */
+  recast(h, key) {
+    this.lose(h); h.key = key; h.b = HEROES[key]; h.r = h.b.r; h.act = h.dash = h.pull = h.run = h.buf = null; h.hist = []; for (const q of RUN) h[q] = 0; h.invis = h.shield = h.shieldT = h.hold = h.soak = 0; for (const k in h.cd) h.cd[k] = 0; h.max = this.full(h); h.hp = h.max;
+    this.zones = this.zones.filter(z => z.owner !== h.id); this.shots = this.shots.filter(s => s.owner !== h.id); this.lobs = this.lobs.filter(l => l.owner !== h.id); this.decoys = this.decoys.filter(d => d.owner !== h.id); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) o.pull = null;
+  }
   respawn(h) {
-    let b = this.starts[0], bd = -1e9; const L = this.mode === 'siege' ? [this.home[h.team]] : this.starts; for (const s of L) { let d = 25, m = 25; for (const o of this.heroes) if (o !== h && o.dead <= 0) { if (o.team === h.team) m = min(m, dist(o, s)); else d = min(d, dist(o, s)); } d += this._r() * 4 - (this.team ? m * .35 : 0); if (d > bd) { bd = d; b = s; } }
+    let b = this.starts[0], bd = -1e9; const L = this.mode === 'siege' || this.mode === 'drill' ? [this.home[h.team]] : this.starts; for (const s of L) { let d = 25, m = 25; for (const o of this.heroes) if (o !== h && o.dead <= 0) { if (o.team === h.team) m = min(m, dist(o, s)); else d = min(d, dist(o, s)); } d += this._r() * 4 - (this.team ? m * .35 : 0); if (d > bd) { bd = d; b = s; } }
     this._place(h, b, h.id % 5); h.dead = 0; h.max = this.full(h); h.hp = h.max; h.guard = 2.2; h.act = h.dash = h.pull = h.buf = h.run = null; h.stun = h.root = h.slowT = h.sleep = 0; h.quiet = 9; h.hist = []; h.cd.atk = 0; h.cd.q = min(h.cd.q, 1); h.cd.e = min(h.cd.e, 1); this.ev('spawn', { id: h.id });
   }
 
@@ -384,7 +389,7 @@ export class Sim {
     if (s.pierce && (f.k === 'hero' || f.k === 'troop' || f.k === 'mob' || f.k === 'gold')) this.flown(s, o); // long winter: also through whoever stands in between
     if (hypot(q.x - s.x, q.z - s.z) > s.r + this.size(q, f.k)) return; const id = { hero: f.id, troop: 't' + f.id, mob: 'm' + f.id, gold: 'm0g' }[f.k];
     if (s.kind === 'tongue') { this.zip(o, q.x, q.z, q); this.end(s); return; }
-    if (id === undefined || !s.hit.includes(id)) { s.hit.push(id); this.deal(o, q, f.k, s.dmg, { slow: s.slow, slowT: s.slowT, crit: s.crit }); if (s.push && f.k === 'hero' && q.dead <= 0) this.knock(q, atan2(s.vx, s.vz), s.push, .2); }
+    if (id === undefined || !s.hit.includes(id)) { s.hit.push(id); if (s.basic && this.mode === 'drill') this.ev('land', { id: o.id }); this.deal(o, q, f.k, s.dmg, { slow: s.slow, slowT: s.slowT, crit: s.crit }); if (s.push && f.k === 'hero' && q.dead <= 0) this.knock(q, atan2(s.vx, s.vz), s.push, .2); }
     if (s.pierce && !s.gone) { s.to = null; s.left = 4; } else this.end(s, false, true);
   }
   /** Nobody to follow any more: on to where they were last, touching nothing. */

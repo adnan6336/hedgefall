@@ -91,6 +91,7 @@ export const MODES = {
   ffa: { map: 'maze', len: 300, fill: 6 },
   team: { map: 'maze', len: 300, team: true, sizes: [2, 3, 5], back: 10, backLvl: 0, end: 100, rich: 2 }, // back: seconds to respawn · rich: seeds count double, so the big skills open in a short match
   siege: { map: 'lanes', len: 900, team: true, sizes: [2, 3, 5], back: 6, backLvl: 1.3 },
+  drill: { map: 'yard', len: 1e6, team: true, sizes: [1], back: 1.5, backLvl: 0 }, // the practice arena, see drill.js
 };
 export const SIEGE = {
   first: 6, every: 22, melee: 3, ranged: 1, xp: 1, near: 10, // soldiers

@@ -1,7 +1,7 @@
 // Keyboard, mouse, gamepad and touch all end up as the same small command: steer, point, press, order (see orders.js).
 // Every key can be changed. How a skill is aimed depends on its type in rules.js: unit, line, area, place, dir or self.
 import { SKILLS, ITEM, AIM } from './rules.js';
-export const EDGES = ['q', 'e', 'r', 'item', 'use'];
+import { EDGES } from './carry.js';
 /** The keys, in the order the settings show them. */
 export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack a place or a treasure', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', chat: 'Chat' };
 export const PRESETS = {
@@ -12,8 +12,6 @@ const NAMES = { Space: 'Space', Enter: 'Enter', ArrowUp: '↑', ArrowDown: '↓'
 export const keyName = c => !c ? '' : NAMES[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 const HOLD = .2; // seconds: a shorter press is a click, a longer one keeps attacking where you point
 const GRIP = .15; // the same for dragging the map with the right button: a quick click counts as a click even while the mouse flies
-/** Put what an unused moment held into the next one, so no press and no order is lost. */
-export function carry(o, u) { for (const k of EDGES) if (o[k]) { if (!u[k] && k !== 'use') { u.tg = o.tg; u.ax = o.ax; u.az = o.az; } u[k] = true; } if (o.cmd && !u.cmd) u.cmd = o.cmd; return u; }
 
 export class Input {
   constructor(el) {

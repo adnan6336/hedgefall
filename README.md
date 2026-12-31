@@ -47,7 +47,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
-| `server/room.mjs`, `server/worker.mjs` | Seats, host settings, the running match |
+| `public/js/room.js`, `server/worker.mjs` | Seats, host settings, the running match |
 | `public/js/heroes/` | The ten models with their skeletons and animations |
 | `public/js/mesh.js`, `rig.js`, `view.js`, `world.js`, `props.js`, `fx.js` | Modelling kit, animation, drawing |
 

@@ -42,6 +42,24 @@ const PIECE = [
   '#s.........#..S......#....g',
   '#.h...H....D...W..p..#C...g',
 ];
+// The practice arena: small enough to see almost all of it, with one of everything that matters to an attack.
+const YARD = [
+  '#####################',
+  '#...................#',
+  '#..gg....P.....##...#',
+  '#..gg..........##...#',
+  '#.s...............s.#',
+  '#...................#',
+  '#.....S.............#',
+  '#...................#',
+  '#.............S.....#',
+  '#...................#',
+  '#.s...............s.#',
+  '#...##..........~~..#',
+  '#...##....B..K..~~..#',
+  '#...................#',
+  '#####################',
+];
 function build(name, G) {
   const H = G.length, W = G[0].length, hw = W * CELL / 2, hh = H * CELL / 2, M = { name, W, H, hw, hh, grid: G }; if (G.some(r => r.length !== W)) throw new Error('uneven map ' + name);
   M.cx = c => (c + .5) * CELL - hw; M.cz = r => (r + .5) * CELL - hh; M.col = x => Math.floor((x + hw) / CELL); M.row = z => Math.floor((z + hh) / CELL);
@@ -63,4 +81,5 @@ function lanes() {
   // the road a soldier takes, first team on the top road; the other three are the same road turned
   const road = [[8, 4], [5, 4], [3.2, 6], [3.2, 26.5], [3.2, 47], [5, 49], [8, 49], [14, 47.6]].map(([r, c]) => [M.cx(c), M.cz(r)]), down = R => R.map(([x, z]) => [x, -z]), over = R => R.map(([x, z]) => [-x, z]); M.roads = [[road, down(road)], [over(road), down(over(road))]]; return M;
 }
-const made = {}; export const getMap = name => made[name] ||= name === 'lanes' ? lanes() : maze();
+function yard() { const M = build('yard', YARD.map(r => [...r])); M.home = [{ x: 0, z: 2.6 }, { x: 0, z: -2.6 }]; M.towers = []; return M; }
+const made = {}; export const getMap = name => made[name] ||= name === 'lanes' ? lanes() : name === 'yard' ? yard() : maze();
