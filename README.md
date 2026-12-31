@@ -38,6 +38,8 @@ Edit the files in `public`. `tools/pack.mjs` copies them to `dist` in a folder n
 
 The room is at Cloudflare. From there every guest tries to reach the host directly, browser to browser (WebRTC, `public/js/direct.js`); the lobby shows the time in green. If everybody has such a line when the match starts, it runs in the host's browser, in a worker (`host.js`) with the same `room.js`. If somebody has none, it runs at Cloudflare. `?direct=off` in the address turns this off.
 
+Some routers refuse direct lines. Cloudflare can then join the two players in the data centre next to them (TURN; the first 1,000 GB a month are free). In the dashboard: Realtime, TURN Server, create a key. Then on the Worker, Settings, Variables and Secrets, add its two values as **secrets** `TURN_KEY_ID` and `TURN_KEY_TOKEN`. `server/ice.mjs` does the rest; without the key it is simply not used.
+
 - A player sends orders ("attack this one", "walk there"), not positions. The room carries them out with everybody where they really are, so a slow line never makes a blow miss. If the line goes quiet, the last order still stands.
 - The player's own screen runs the same rules at once (prediction) and is corrected with every report. Others are drawn a moment late, as a smooth line between two reports.
 - Every act has a number, so screen and room never show the same blow twice.

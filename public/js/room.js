@@ -31,7 +31,7 @@ export class RoomCore {
       k = this.seats.findIndex((s) => !s); if (k < 0) k = this.seats.findIndex((s) => !s.c && s.h === null); if (k < 0) return this.bye(c, 'full'); this.seats[k] = null;
       this.seats[k] = { pid, name: clean(q.name), c, off: 0, hero: this.freeHero(q.hero), team: this.side(0) <= this.side(1) ? 0 : 1, h: null, q: [], ack: 0, last: {}, starve: 0, debt: 0, line: null, say: 5, sayT: 0 }; if (this.people.length === 1) this.host = k; this.fit();
     }
-    const s = this.seats[k]; s.off = 0; s.q = []; s.ack = 0; s.debt = 0; s.starve = 0; s.last = {}; this.put(s, { t: 'you', seat: k }); if (this.sim && !this.sim.over && s.h === null) this.takeOver(s); this.changed(); if (this.sim && s.h !== null) { this.who(); this.put(s, this.full(s)); } return true;
+    const s = this.seats[k]; s.off = 0; s.q = []; s.ack = 0; s.debt = 0; s.starve = 0; s.last = {}; this.put(s, { t: 'you', seat: k }); this.io.ice?.().then((v) => this.put(s, { t: 'ice', s: v })); if (this.sim && !this.sim.over && s.h === null) this.takeOver(s); this.changed(); if (this.sim && s.h !== null) { this.who(); this.put(s, this.full(s)); } return true;
   }
   /** In the host's browser: somebody from the room takes his place in the match. */
   place(k, c, p) {

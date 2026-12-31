@@ -5,6 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RoomCore } from '../public/js/room.js';
 import { WebLinks } from './web.mjs';
+import { iceServers } from './ice.mjs';
 const PLACES = ['wnam', 'enam', 'sam', 'weur', 'eeur', 'apac', 'apac-ne', 'apac-se', 'oc', 'afr', 'me'];
 // The practice arena has one secret code. Only its fingerprint is kept here, because this file is public. To change the code, put the
 // new one in here:  node -e "console.log(require('crypto').pbkdf2Sync('NEWCODE8','hedgefall practice arena',10000,32,'sha256').toString('hex'))"
@@ -15,7 +16,7 @@ async function isArena(code) {
 }
 export class Room extends DurableObject {
   core = null; web = new WebLinks();
-  room(code) { if (this.core) return this.core; const core = new RoomCore(code, { onEmpty: () => { if (this.core === core) this.core = null; } }, { drill: code.length === 8, shut: code === 'SHUT' }); return (this.core = core); }
+  room(code) { if (this.core) return this.core; const core = new RoomCore(code, { onEmpty: () => { if (this.core === core) this.core = null; }, ice: () => iceServers(this.env) }, { drill: code.length === 8, shut: code === 'SHUT' }); return (this.core = core); }
   async fetch(q) {
     const u = new URL(q.url), code = u.pathname.match(/\/ws\/([A-Z0-9]+)/)[1]; if (u.pathname.endsWith('/ping')) return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } }); if (u.pathname.endsWith('/web')) return this.web.handle(q, () => this.room(code));
     const pair = new WebSocketPair(), ws = pair[1]; ws.accept(); const core = this.room(code), c = { send: (t) => { try { ws.send(t); } catch { /* already gone */ } }, close: () => { try { ws.close(1000, 'closed'); } catch { /* already gone */ } } };

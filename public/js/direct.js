@@ -2,11 +2,11 @@
 // directly, browser to browser (WebRTC). In the same city that takes a few milliseconds instead of a trip to another country and back.
 // If everybody has such a line when a match starts, the match runs in the host's browser (host.js). If not, it runs at Cloudflare
 // as before. Somebody who joins later without a direct line is served through the room.
-const ICE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
+const STUN = { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }; let help = null; // help: relays from the room (server/ice.mjs), if it has any
 const nap = ms => new Promise(r => setTimeout(r, ms));
 class Peer { // one line to one other browser
   constructor(sig, on, first) {
-    this.sig = sig; this.on = on; this.wait = []; this.took = []; this.rtt = null; this.ch = null; this.dead = false; const pc = this.pc = new RTCPeerConnection(ICE); pc.onicecandidate = e => { if (e.candidate) sig({ c: e.candidate.toJSON() }); };
+    this.sig = sig; this.on = on; this.wait = []; this.took = []; this.rtt = null; this.ch = null; this.dead = false; const pc = this.pc = new RTCPeerConnection({ iceServers: help ? [STUN, ...help] : [STUN] }); pc.onicecandidate = e => { if (e.candidate) sig({ c: e.candidate.toJSON() }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.end(); }; if (first) { this.use(pc.createDataChannel('game')); pc.setLocalDescription().then(() => sig({ s: pc.localDescription.toJSON() })).catch(() => this.end()); } else pc.ondatachannel = e => this.use(e.channel);
   }
   async hear(d) { const pc = this.pc; try { if (d.s) { await pc.setRemoteDescription(d.s); for (const c of this.wait.splice(0)) await pc.addIceCandidate(c); if (d.s.type === 'offer') { await pc.setLocalDescription(); this.sig({ s: pc.localDescription.toJSON() }); } } else if (d.c) { if (pc.remoteDescription) await pc.addIceCandidate(d.c); else this.wait.push(d.c); } } catch { /* a line that does not come up is simply not used */ } }
@@ -23,6 +23,8 @@ export class Direct {
   /** net: the way to the room. hear(message): something from a match that runs in a browser. */
   constructor(net, hear) { this.net = net; this.hear = hear; this.peers = new Map(); this.r = null; this.seat = -1; this.work = null; this.via = new Set(); this.inside = false; this.tries = 0; this.lag = 0; this.said = undefined; this.ways = 0; this.off = /[?&]direct=off/.test(location.search); /* read once: the address changes when a room opens */ this.can = typeof RTCPeerConnection === 'function' && !this.off; }
   get hosting() { return !!this.work; }
+  /** The room says which relays there are, if any. */
+  ice(s) { help = Array.isArray(s) ? s : null; this.told = true; }
   /** Is my match in a browser rather than at Cloudflare? */
   get on() { return this.hosting || this.inside; }
   /** The room was described. */
@@ -34,7 +36,7 @@ export class Direct {
     if (S[r.host]?.on && this.can && !this.peers.has(r.host) && !this.trying) this.reach(r.host); if (r.away !== null && r.away !== seat && !this.inside && !this.asked) this.enter();
   }
   async reach(k) { // a guest calls the host, a few times
-    this.trying = true; for (let i = 0; i < 4 && this.r && this.r.host === k && this.seat !== k && !this.peers.get(k)?.open; i++) { if (i) await nap(1500 * i); if (!this.r || this.r.host !== k || this.seat === k) break; this.drop(k); const p = new Peer(d => this.net.send({ t: 'sig', to: k, d }), { open: () => { this.tries = 0; if (this.inside && this.slow) this.hello(); }, msg: t => this.got(t), rtt: v => this.tell(v), end: () => { if (this.peers.get(k) !== p) return; this.peers.delete(k); this.tell(null); if (this.inside) this.hello(); if (this.r && !this.trying) this.reach(k); } }, true); this.peers.set(k, p); for (let q = 0; q < 50 && !p.open && !p.dead; q++) await nap(100); if (p.open) break; } this.trying = false;
+    this.trying = true; for (let q = 0; q < 15 && !this.told; q++) await nap(100); for (let i = 0; i < 4 && this.r && this.r.host === k && this.seat !== k && !this.peers.get(k)?.open; i++) { if (i) await nap(1500 * i); if (!this.r || this.r.host !== k || this.seat === k) break; this.drop(k); const p = new Peer(d => this.net.send({ t: 'sig', to: k, d }), { open: () => { this.tries = 0; if (this.inside && this.slow) this.hello(); }, msg: t => this.got(t), rtt: v => this.tell(v), end: () => { if (this.peers.get(k) !== p) return; this.peers.delete(k); this.tell(null); if (this.inside) this.hello(); if (this.r && !this.trying) this.reach(k); } }, true); this.peers.set(k, p); for (let q = 0; q < 50 && !p.open && !p.dead; q++) await nap(100); if (p.open) break; } this.trying = false;
   }
   tell(v) { const q = v === null ? null : Math.round(v); if (q === this.said || q !== null && this.said != null && Math.abs(q - this.said) < Math.max(4, this.said * .25)) return; this.said = q; this.net.send({ t: 'line', ms: q }); }
   /** A message about lines, from the room. */
