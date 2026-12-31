@@ -1,7 +1,7 @@
 // What travels between a player and the room. Both ends use this file, so they always agree.
 // Raise VER when rules or messages change: old open tabs are then told to reload.
 import { target } from './orders.js';
-export const VER = '6', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
+export const VER = '7', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
 const R = Math.round, C = v => R(v * 100), M = v => R(v * 1000);
 export { EDGES } from './carry.js';
 
@@ -15,14 +15,14 @@ export function readIn(a) {
 
 // ---- heroes as everyone sees them
 const DASH = h => h.dash ? h.dash.soft ? 8192 : 4096 : 0;
-const heroOut = h => [C(h.x), C(h.z), C(h.yaw), C(h.vx), C(h.vz), R(h.hp), h.max, h.lvl, h.seeds, h.kills, h.deaths, C(Math.max(0, h.dead)),
+const heroOut = h => [C(h.x), C(h.z), C(h.yaw), C(h.vx), C(h.vz), R(h.hp), h.max, h.lvl, h.xp, h.kills, h.deaths, C(Math.max(0, h.dead)),
   (h.stun > .14 ? 1 : 0) | (h.froz ? 2 : 0) | (h.slowT > 0 ? 4 : 0) | (h.guard > .1 ? 8 : 0) | (h.winter > 0 ? 16 : 0) | (h.invis > 0 ? 32 : 0) | (h.reveal > 0 ? 64 : 0) | (h.shield > 0 ? 128 : 0) | (h.root > 0 ? 256 : 0) | (h.haste > 0 ? 512 : 0) | (h.giant > 0 ? 1024 : 0) | (h.pull ? 2048 : 0) | DASH(h) | (h.untouch > 0 ? 16384 : 0) | (h.bub > 0 ? 32768 : 0)
   | (h.sleep > 0 ? 1 << 16 : 0) | (h.fury > 0 ? 1 << 17 : 0) | (h.phase > 0 ? 1 << 18 : 0) | (h.shell > 0 ? 1 << 19 : 0) | (h.spin > 0 ? 1 << 20 : 0) | (h.burnT > 0 ? 1 << 21 : 0) | (h.canopy > 0 ? 1 << 22 : 0) | (h.run ? h.run.k === 'dig' ? 1 << 24 : 1 << 23 : 0),
   h.opening ? h.opening.i + 1 : 0, h.opening ? C(h.opening.t) : 0, h.key === 'tatters' && h.act && h.act.k === 'r' && !h.act.done ? [C(h.act.aim), C(h.act.t), h.act.tg ? h.act.tg.id : -1] : 0];
 const MORE = [['sleep', 1 << 16], ['fury', 1 << 17], ['phase', 1 << 18], ['shell', 1 << 19], ['spin', 1 << 20], ['burnT', 1 << 21], ['canopy', 1 << 22]];
 export function heroIn(h, a, body) { // body: also take the place in the garden
   if (body) { h.x = a[0] / 100; h.z = a[1] / 100; h.yaw = a[2] / 100; h.vx = a[3] / 100; h.vz = a[4] / 100; }
-  h.hp = a[5]; h.max = a[6]; h.lvl = a[7]; h.seeds = a[8]; h.kills = a[9]; h.deaths = a[10]; h.dead = a[11] / 100; const f = a[12], on = (b, v = 1) => f & b ? v : 0;
+  h.hp = a[5]; h.max = a[6]; h.lvl = a[7]; h.xp = a[8]; h.kills = a[9]; h.deaths = a[10]; h.dead = a[11] / 100; const f = a[12], on = (b, v = 1) => f & b ? v : 0;
   h.froz = !!on(2); h.guard = on(8); h.shield = on(128); h.untouch = on(16384); h.reveal = on(64); for (const [k, b] of MORE) h[k] = on(b); h.opening = a[13] ? { i: a[13] - 1, t: a[14] / 100 } : null; h.lastF = f;
   if (body) { h.stun = on(1); h.slowT = on(4); h.slow = 0; h.winter = on(16); h.invis = on(32); h.root = on(256); h.haste = on(512); h.giant = on(1024); h.bub = on(32768); h.run = f & 3 << 23 ? { k: f & 1 << 24 ? 'dig' : 'roll', a: h.yaw, t: 1 } : null; h.pull = on(2048) ? { by: -1 } : null; h.dash = f & 12288 ? { soft: !!(f & 8192), t: 1 } : null; h.act = a[15] ? { k: 'r', aim: a[15][0] / 100, t: a[15][1] / 100, w: 1.1, done: false, tg: a[15][2] >= 0 ? { k: 'hero', id: a[15][2] } : null } : null; }
 }
@@ -45,8 +45,8 @@ const bits = (L, f) => L.reduce((n, v, i) => f(v) ? n | 1 << i : n, 0);
 /** Soldiers walk in straight lines, so a report every eighth tick is plenty. */
 export const TROOPS = 4;
 const troopOut = t => [t.id, t.team | (t.bow ? 2 : 0), R(t.x * 20), R(t.z * 20), R(t.yaw * 20), Math.max(1, R(t.hp / t.max * 100))];
-const life = m => Math.max(1, R(m.hp / m.max * 100)), dropOut = d => [d.id, d.kind === 'seed' ? d.v : d.kind, C(d.x), C(d.z), C(d.x0), C(d.z0), C(d.t)];
-export const dropIn = a => ({ id: a[0], kind: typeof a[1] === 'number' ? 'seed' : a[1], v: typeof a[1] === 'number' ? a[1] : 1, x: a[2] / 100, z: a[3] / 100, x0: a[4] / 100, z0: a[5] / 100, t: a[6] / 100, life: typeof a[1] === 'number' ? 26 : 24 });
+const life = m => Math.max(1, R(m.hp / m.max * 100)), dropOut = d => [d.id, d.kind, C(d.x), C(d.z), C(d.x0), C(d.z0), C(d.t)];
+export const dropIn = a => ({ id: a[0], kind: a[1], x: a[2] / 100, z: a[3] / 100, x0: a[4] / 100, z0: a[5] / 100, t: a[6] / 100, life: 24 });
 const round = (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 
 export class Packer { // one per match, on the room's side

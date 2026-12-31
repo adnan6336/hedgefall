@@ -3,7 +3,6 @@
 //  - everyone else is shown a moment late, so their movement can be drawn as a smooth line between two reports;
 //  - things I caused (hits, arrows) are shown the moment the room confirms them.
 import { Sim, SKILLS, ITEM, SIEGE } from './sim.js';
-import { MAGNET } from './rules.js';
 import { packIn, readIn, heroIn, meIn, dropIn, TICK } from './wire.js';
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * t; };
 const MINE = new Set(['act', 'swing', 'shoot', 'cancel']); // what my own screen may announce before the room does
@@ -14,7 +13,7 @@ class Mirror extends Sim {
   /** Others are shown a moment late. For my own orders, reckon with where they are by now. */
   where(o) { if (o.vx === undefined || o === this.heroes[this.me]) return o; const q = Math.min(.3, this.lag * .85), x = o.x + o.vx * q, z = o.z + o.vz * q; return this.free(x, z, .3) ? { x, z } : o; }
   lose() {} deal() {}
-  pickups() {} use() {} hurt() { return 0; } unveil(h) { h.invis = 0; } area() {} smash() {} blast() {} spill() {} stepSiege() {} burstShell(h) { h.shell = 0; if (h.act && h.act.k === 'e') h.act = null; }
+  pickups() {} use() {} hurt() { return 0; } unveil(h) { h.invis = 0; } area() {} smash() {} blast() {} gain() {} stepSiege() {} burstShell(h) { h.shell = 0; if (h.act && h.act.k === 'e') h.act = null; }
   fire(h, a) { // only what carries or shows my own hero; damage is the room's business
     const k = h.key + '.' + a.k; if (a.k === 'atk') {
       const A = h.b.atk; h.invis = 0; h.guard = 0; if (!this.live) return; if (A.melee) { this.ev('swing', { id: h.id, n: 0, aim: a.aim, c: h.combo }); return; }
@@ -41,7 +40,7 @@ export class Online {
   driven(h) { return h.dead > 0 || h.froz || !!h.pull || h.act && h.act.k === 'cuts'; } // the room carries me; do not guess
 
   report(b) { // a report arrived
-    const now = performance.now() / 1000, T = b.T / 1000; b.at = now; for (const q of b.s) if (q[9] === this.me + 1) this.aimed.add(q[0]); if (this.aimed.size > 60) this.aimed.clear(); this.latest = b; this.snaps.push(b); while (this.snaps.length > 90) { const o = this.snaps.shift(); if (!o.seen) { this.seeds(o); if (o.e && o.e.some(e => e.t === 'over')) this.S.over = true; } } if (this.due.length > 60) this.due = []; this.fresh = true;
+    const now = performance.now() / 1000, T = b.T / 1000; b.at = now; for (const q of b.s) if (q[9] === this.me + 1) this.aimed.add(q[0]); if (this.aimed.size > 60) this.aimed.clear(); this.latest = b; this.snaps.push(b); while (this.snaps.length > 90) { const o = this.snaps.shift(); if (!o.seen) { this.finds(o); if (o.e && o.e.some(e => e.t === 'over')) this.S.over = true; } } if (this.due.length > 60) this.due = []; this.fresh = true;
     this.off.push(now - T); if (this.off.length > 90) this.off.shift(); const s = [...this.off].sort((a, z) => a - z), lo = s[0], hi = s[Math.floor(s.length * .95)]; this.base = lo; const want = Math.min(.45, Math.max(.055, .045 + (hi - lo) * 1.15)); this.delay += (want - this.delay) * (want > this.delay ? .25 : .02);
     if (b.e) { const wait = []; for (const e of b.e) { const own = e.id === this.me && e.t !== 'level' || e.src === this.me && e.t === 'hurt' || (e.t === 'shotend' || e.t === 'miss') && this.S.ghosts.some(g => g.sid === e.s) || e.t === 'shotend' && this.aimed.has(e.s); (own ? this.due : wait).push(e); } b.e = wait; }
   }
@@ -94,13 +93,12 @@ export class Online {
     S.zones = pick('z', (q, d) => ({ id: q[0], kind: q[1], owner: q[2], x: q[3] / 100, z: q[4] / 100, r: q[5] / 100, t: q[6] / 100 + d, life: q[7] / 100, a0: q[8] / 100, follow: !!q[9] }));
     for (const z of S.zones) if (z.kind === 'wave') { const v = SKILLS.wick.r.v * (z.owner === this.me ? dn : da); z.x += Math.sin(z.a0) * v; z.z += Math.cos(z.a0) * v; }
     { const e = 1 - Math.exp(-12 * dt); for (const t of S.troops) { const d = Math.max(0, Math.min(.25, rt - t.T)); t.x += (t.sx + t.vx * d - t.x) * e; t.z += (t.sz + t.vz * d - t.z) * e; t.yaw = turn(t.yaw, t.sy, e); t.hop += dt * Math.hypot(t.vx, t.vz) * .75; } if (S.waveT > 0) S.waveT -= dt; }
-    // seeds hop to whoever is close, as in the room
-    for (const d of S.drops) { d.t += dt; if (d.kind === 'seed' && d.t > .3) for (const h of S.heroes) if (h.dead <= 0) { const q = Math.hypot(d.x - h.x, d.z - h.z); if (q < (h.b.atk.melee ? MAGNET.near : MAGNET.far)) { const s = Math.min(1, 11 * dt / (q || 1)); d.x += (h.x - d.x) * s; d.z += (h.z - d.z) * s; } } }
+    for (const d of S.drops) d.t += dt;
     for (const q of S.ice) q.t += dt; for (const q of S.decoys) q.t += dt; S.t = S.now;
   }
-  seeds(b) { const S = this.S; if (b.dn) for (const d of b.dn) S.drops.push(dropIn(d)); if (b.dx) { const x = new Set(b.dx); S.drops = S.drops.filter(d => !x.has(d.id)); } }
+  finds(b) { const S = this.S; if (b.dn) for (const d of b.dn) S.drops.push(dropIn(d)); if (b.dx) { const x = new Set(b.dx); S.drops = S.drops.filter(d => !x.has(d.id)); } }
   pass(b, ev, rt) { // the shown moment reaches this report
-    b.seen = true; const S = this.S; this.adopt(b); this.seeds(b);
+    b.seen = true; const S = this.S; this.adopt(b); this.finds(b);
     b.h.forEach((a, i) => { if (i !== this.me) { const h = S.heroes[i]; heroIn(h, a, true); } }); if (b.e && rt - b.T / 1000 < 1) for (const e of b.e) { if (e.t === 'over') { S.over = true; } ev.push(e); } else if (b.e && b.e.some(e => e.t === 'over')) S.over = true;
   }
   fly(dt) { // my arrows, drawn before the room knows about them

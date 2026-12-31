@@ -91,6 +91,10 @@ The sounds are recordings of real things: blades, bows, a rifle, chains, water, 
 
 `sounds.js` decides what is played when, how loud, and from which side. To change the mix, change the numbers there. In the practice arena, "Listen to a sound" plays each one by its name. The music (`LISTS` in `audio.js`) is streamed: one tune in the menu, four in a match, its own for the bases, for winning and for losing.
 
+## Experience
+
+Whoever strikes the last blow has the experience in the same moment, whether by hand, with a skill, a turret or a treasure (`gain` in `sim.js`). A hero who falls to a tower or a soldier counts for the one who hurt him in the last eight seconds. Nothing lies on the ground. In the base attack, heroes close to a falling enemy soldier get one point as well. The amounts are in `XP` in `rules.js`, and `node tools/xp.mjs` checks them.
+
 ## Changing numbers
 
 Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:

@@ -30,7 +30,7 @@ const app = window.app = {
   },
   resize() { const w = Math.max(200, innerWidth), h = Math.max(200, innerHeight); this.view.size(w, h); this.ui?.mm.size(); },
   things() { // what lies on the ground and can be broken with an attack click
-    const S = this.sim, L = []; for (const d of S.drops) if (d.kind !== 'seed' && d.t > .3) L.push({ k: 'drop', id: d.id, x: d.x, z: d.z, r: .55, y: .8 }); for (const c of S.chests) if (!c.open) L.push({ k: 'chest', id: c.id, x: c.x, z: c.z, r: .6, y: .9 }); return L;
+    const S = this.sim, L = []; for (const d of S.drops) if (d.t > .3) L.push({ k: 'drop', id: d.id, x: d.x, z: d.z, r: .55, y: .8 }); for (const c of S.chests) if (!c.open) L.push({ k: 'chest', id: c.id, x: c.x, z: c.z, r: .6, y: .9 }); return L;
   },
   wire() {
     for (const [id, k] of [['#sizes', 'size'], ['#wipes', 'wipes']]) document.querySelectorAll(id + ' button').forEach(b => b.onclick = () => this.setMode({ [k]: +b.dataset.v }));

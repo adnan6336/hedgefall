@@ -75,7 +75,9 @@ export const SKILLS = {
 /** The level that opens a skill. */
 export const OPENS = { q: 1, e: 3, r: 5 };
 export const LEVELS = [0, 6, 15, 27, 42, 60, 82, 108, 138, 172];
-export const MAGNET = { near: 2.0, far: 3.4 }; // seeds hop to a hero from this far; shooters stand further away, so theirs come from further
+/** Experience goes straight to whoever strikes the last blow; nothing is dropped or picked up. A fallen hero is worth hero + his level.
+ *  near: every enemy hero close to a falling soldier gets this too (SIEGE.near) · tower: every hero of the other side, wherever he is. */
+export const XP = { hero: 3, mob: 3, gold: 8, pot: 2, chest: 3, soldier: 1, near: 1, tower: 6 };
 export const GROW = { dmg: .06, hp: .07 }; // per level
 
 /** How treasures are aimed, in the same words as the skills. */
@@ -92,14 +94,14 @@ export const CHEST = { bomb: 3, snare: 2, boots: 2, bark: 3, bell: 2, shove: 3, 
 
 export const MODES = {
   ffa: { map: 'maze', len: 300, fill: 6 },
-  team: { map: 'maze', len: 300, team: true, sizes: [2, 3, 5], back: 10, backLvl: 0, end: 100, rich: 2 }, // back: seconds to respawn · rich: seeds count double, so the big skills open in a short match
+  team: { map: 'maze', len: 300, team: true, sizes: [2, 3, 5], back: 10, backLvl: 0, end: 100, rich: 2 }, // back: seconds to respawn · rich: experience counts double, so the big skills open in a short match
   siege: { map: 'lanes', len: 900, team: true, sizes: [2, 3, 5], back: 6, backLvl: 1.3 },
   drill: { map: 'yard', len: 1e6, team: true, sizes: [1], back: 1.5, backLvl: 0 }, // the practice arena, see drill.js
 };
 export const SIEGE = {
-  first: 6, every: 22, melee: 3, ranged: 1, xp: 1, near: 10, // soldiers
+  first: 6, every: 22, melee: 3, ranged: 1, near: 10, // soldiers
   foot: { hp: 250, dmg: 21, cd: 1, reach: 1.15, r: .4, sp: 2.9 }, bow: { hp: 165, dmg: 25, cd: 1.3, reach: 6.2, r: .38, sp: 2.9 }, grow: .09, // stronger every minute
-  tower: [{ hp: 2300 }, { hp: 2700 }, { hp: 4200 }], dmg: 96, foot2: 150, cd: 1.0, range: 8.2, ramp: .25, skill: .45, seeds: 6,
+  tower: [{ hp: 2300 }, { hp: 2700 }, { hp: 4200 }], dmg: 96, foot2: 150, cd: 1.0, range: 8.2, ramp: .25, skill: .45,
   close: .4, // close-up fighters take this much less from towers and soldiers
 };
 /** Who plays: the people first, then computers until the sides are full. set: { mode, size, level }. */
