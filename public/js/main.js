@@ -71,6 +71,7 @@ const app = window.app = {
   foes() { return this.sim.foesOf(this.sim.heroes[this.me]); },
   show() { // who I am after, and who a click would hit
     const V = this.view, f = this.state === 'play' && !this.sim.over ? this.orders.foe : null, o = f && this.orders.find(), hv = this.state === 'play' ? this.input.hover : null; V.lock = o ? { k: f.k, id: f.id, x: o.x, z: o.z, r: o.r || .5 } : null; V.hover = hv && !(f && f.k === hv.k && f.id === hv.id) ? hv : null;
+    const G = this.state === 'play' && !this.sim.over ? this.orders.goal : null; if (!G?.done) V.post = null; else if (!V.post || Math.hypot(V.post.x - G.x, V.post.z - G.z) > .5) V.post = { x: G.x, z: G.z };
     V.aim = this.state === 'play' ? this.input.show : null; const t = performance.now(); if (hv) this.foeT = t; this.cursor.set(this.state !== 'play' ? 'move' : this.input.press2?.on ? 'grip' : (this.input.aim || this.input.armed) && !hv ? 'aim' : t - (this.foeT || -1e9) < 110 ? 'foe' : 'move'); // a short hold, so it does not flicker at the edge of somebody running
   },
   sounds(e) { const S = this.sim, me = S.heroes[this.me]; let x = e.x, z = e.z; if (e.i !== undefined && x === undefined && e.t.startsWith('tw')) { x = S.towers[e.i].x; z = S.towers[e.i].z; } if (x === undefined && e.id !== undefined) { x = S.heroes[e.id].x; z = S.heroes[e.id].z; } const v = x === undefined ? 1 : Math.max(0, 1 - Math.hypot(x - me.x, z - me.z) / 17), mine = e.id === this.me, P = snd.play;

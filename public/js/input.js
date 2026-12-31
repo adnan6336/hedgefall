@@ -2,6 +2,7 @@
 // Every key can be changed. How a skill is aimed depends on its type in rules.js: unit, line, area, place, dir or self.
 import { SKILLS, ITEM, AIM } from './rules.js';
 import { EDGES } from './carry.js';
+import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
 export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack a place or a treasure', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', chat: 'Chat' };
 export const PRESETS = {
@@ -68,7 +69,7 @@ export class Input {
       if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); this.press0 = null; continue; } // on the small map
       if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; this.press0 = null; if (c.b === 2) this.press2 = { t, x: c.x, y: c.y, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
       const f = view.under(c.x, c.y, foes); if (c.b === 2) { this.press2 = { t, x: c.x, y: c.y, f, p: view.ground(c.x, c.y), off: this.aim }; this.aim = false; continue; }
-      if (this.aim && !c.touch) { const q = f || view.under(c.x, c.y, this.things()) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 0] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.press0 = null; this.shot(); continue; } if (f) { v.cmd = ['a', f.k, f.id, 0]; view.mark(f.x, f.z, true); this.press0 = null; continue; }
+      if (this.aim && !c.touch) { const q = this.near(view, c.x, c.y, foes) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 2] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.press0 = null; this.shot(); continue; } if (f) { v.cmd = ['a', f.k, f.id, 0]; view.mark(f.x, f.z, true); this.press0 = null; continue; }
       if (c.touch) v.cmd = ['x']; else this.press0 = { t, p: view.ground(c.x, c.y) };
     } this.clicks = [];
     const p0 = this.press0; if (p0 && !this.m.down) { this.press0 = null; if (t - p0.t < HOLD) { v.cmd = ['w', p0.p.x, p0.p.z]; view.mark(p0.p.x, p0.p.z); } } else if (p0 && t - p0.t >= HOLD) { if (!p0.on) { p0.on = true; v.cmd = ['x']; } v.hit = v.near = true; }
@@ -83,7 +84,11 @@ export class Input {
     const who = a => { const f = mouse ? this.whom(view, foes, orders, aim) : this.auto?.k === 'hero' ? this.auto : foes.filter(q => q.k === 'hero').sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0]; return f ? { k: 'hero', id: f.id } : null; };
     for (const a of EDGES) if (this.edge[a]) { this.aim = false; v[a] = true; if (this.type(a) === 'unit') v.tg = who(a); } this.edge = {}; if (this.armed && (h.dead > 0 || this.armed.a === 'item' && !h.item)) this.armed = null;
     const A = this.armed; this.show = A ? { type: this.type(A.a), s: this.spec(A.a), a: A.a, x: aim.x, z: aim.z, tg: this.type(A.a) === 'unit' ? who(A.a) : null } : this.aim ? { type: 'attack', x: aim.x, z: aim.z } : null;
-    this.hover = mouse && !this.press2?.on && !this.W.ui ? view.under(this.m.x, this.m.y, foes) || this.aim && view.under(this.m.x, this.m.y, this.things()) || null : null; return v;
+    this.hover = mouse && !this.press2?.on && !this.W.ui ? this.aim ? this.near(view, this.m.x, this.m.y, foes) : view.under(this.m.x, this.m.y, foes) : null; return v;
+  }
+  /** What an attack click takes: what is right under the pointer, else the closest thing inside the small circle around it, else nothing (the ground). */
+  near(view, x, y, foes) {
+    const L = this.things(), p = view.ground(x, y); let b = view.under(x, y, foes) || view.under(x, y, L) || closest(foes, p.x, p.z), bd = 1.3; if (!b) for (const f of L) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < bd) { bd = d; b = f; } } return b;
   }
   /** The camera at the edge of the screen, or with the arrow keys. */
   scroll(view, dt, walk, arrow) {
