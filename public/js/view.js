@@ -227,7 +227,7 @@ export class View {
     if (S.mode === 'siege') this.siege(dt, now, P, t, me);
     for (const k in P) P[k].end(); this.bub.end(); this.bars.end();
     // camera: over my hero, or where I dragged it
-    if (me) { const v = this.heroes[this.me], F = this.free, k = 1 - Math.exp(-(F ? 28 : me.dash || me.pull ? 14 : 9) * dt); const tx = F ? F.x : v.x, tz = F ? F.z : v.z; if (!F && Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
+    if (me) this.comeBack(me); if (me) { const v = this.heroes[this.me], F = this.free, k = 1 - Math.exp(-(F ? 28 : me.dash || me.pull ? 14 : 9) * dt); const tx = F ? F.x : v.x, tz = F ? F.z : v.z; if (!F && Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
     this.shake = Math.max(0, this.shake - dt * 2.6); const sh = this.shake ** 2 * .32, z = this.dist(), pi = PITCH, X = this.focus.x + Math.sin(t * 47) * sh, Z = this.focus.z + Math.sin(t * 41 + 2) * sh; this.cam.position.set(X, Math.sin(pi) * z, Z + Math.cos(pi) * z); this.cam.lookAt(X, .5, Z); this.cam.updateMatrixWorld(); fogU.uFogP.value.set(X, Z - 4, 27, 50);
     fx.frame(dt, now); this.r.render(this.scene, this.cam);
   }
@@ -267,19 +267,23 @@ export class View {
     o.x = (_v.x * .5 + .5) * this.w; o.y = (-.5 * _v.y + .5) * this.h; o.z = _v.z; return o; }
   dist() { return this.zoom * (this.cam.aspect < 1 ? 1.25 : 1); }
   /** Take hold of the ground under a point of the screen; drag() then keeps that spot under the pointer, as Dota's camera grip does. */
-  grab(px, py) { const p = this.ground(px, py); this.held = p; this.free = { x: this.focus.x, z: this.focus.z }; }
+  grab(px, py) { const p = this.ground(px, py); this.held = p; this.peek(); this.free = { x: this.focus.x, z: this.focus.z }; }
   drag(px, py) {
     const H = this.held, M = this.sim.M; if (!H) return; const p = this.ground(px, py), x = H.x - (p.x - this.cam.position.x), z = H.z - (p.z - this.cam.position.z) - Math.cos(PITCH) * this.dist();
     const F = this.free; F.x = clamp(x, 3 - M.hw, M.hw - 3); F.z = clamp(z, 3 - M.hh, M.hh - 3); H.x += F.x - x; H.z += F.z - z; // at the edge the hand slips, so coming back works at once
   }
   /** Look at a place of the garden, as a click on the small map does. */
-  look(x, z) { const M = this.sim.M; this.held = null; this.free = { x: clamp(x, 3 - M.hw, M.hw - 3), z: clamp(z, 3 - M.hh, M.hh - 3) }; }
-  drop() { this.held = null; }
+  look(x, z) { const M = this.sim.M; this.held = null; this.peek(); this.free = { x: clamp(x, 3 - M.hw, M.hw - 3), z: clamp(z, 3 - M.hh, M.hh - 3) }; }
+  drop() { this.held = null; this.peek(); }
+  /** I am looking somewhere else right now. */
+  peek() { const v = this.heroes[this.me]; this.peekT = this.t; if (v) { this.peekX = v.x; this.peekZ = v.z; } }
+  /** A view that follows my hero may look away for a while, but once I let go and he walks on, it goes back to him. */
+  comeBack(me) { if (!this.follow || !this.free || this.held || me.dead > 0 || this.sim.over || this.t - (this.peekT ?? -9) < .6) return; const v = this.heroes[this.me]; if (Math.hypot(v.x - this.peekX, v.z - this.peekZ) > .5) this.home(); }
   /** Push the camera along the ground, as the edge of the screen does. */
-  pan(x, z) { const F = this.free || this.focus; this.look(F.x + x, F.z + z); this.quick = true; }
+  pan(x, z) { const F = this.free || this.focus; this.look(F.x + x, F.z + z); }
   /** Is there a reason to offer the way back? */
   away() { if (!this.free) return false; if (this.follow) return true; const v = this.heroes[this.me], p = v && this.project(v.x, .5, v.z, this.awP ||= {}); return !!p && (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h); }
-  follow = true; // does the camera stay on my hero until I take it away?
+  follow = true; // does the camera go with my hero, or stay where I put it?
   /** Back over my hero. If the camera does not follow him, it stays where he is now. stay: the key is held down. */
   home(now, stay) { const v = this.sim && this.heroes[this.me]; this.free = this.held = null; if (now && v) { this.focus.x = v.x; this.focus.z = v.z; } if (!this.follow && v && !stay) this.look(v.x, v.z); else if (!this.follow && v) this.free = { x: v.x, z: v.z }; }
   ground(px, py) { _v.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position); const k = (.9 - this.cam.position.y) / _v.y; return { x: this.cam.position.x + _v.x * k, z: this.cam.position.z + _v.z * k }; }
