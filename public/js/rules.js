@@ -103,6 +103,7 @@ export const SIEGE = {
   foot: { hp: 250, dmg: 21, cd: 1, reach: 1.15, r: .4, sp: 2.9 }, bow: { hp: 165, dmg: 25, cd: 1.3, reach: 6.2, r: .38, sp: 2.9 }, grow: .09, // stronger every minute
   tower: [{ hp: 2300 }, { hp: 2700 }, { hp: 4200 }], dmg: 96, foot2: 150, cd: 1.0, ramp: .25, skill: .45,
   range: 9.2, step: .5, // how far a tower or a Heart strikes; and how far inside that ring a hero has to be to attack it. Nothing hurts it from outside
+  heal: { after: 8, rate: .006 }, // left alone for so many seconds, with no enemy soldier in its ring, a tower or Heart wins back this part of its health every second
   close: .4, // close-up fighters take this much less from towers and soldiers
 };
 /** Who plays: the people first, then computers until the sides are full. set: { mode, size, level }. */

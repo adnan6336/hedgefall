@@ -91,6 +91,10 @@ An attack begins only when the target is inside the hero's range (`atk.melee` or
 
 A tower or a Heart strikes `SIEGE.range` far (in `rules.js`), which is the ring on the ground. Nobody hurts it from where it cannot strike back: for a tower everybody's attack reaches only to `SIEGE.step` inside the ring (`reach` in `sim.js`), and skills and treasures count only when they were used from inside it (`enter` and `faces`). `node tools/tower.mjs` checks this with every hero, skill and treasure from every distance.
 
+Inside that ring nobody of the other side stays hidden, neither in tall grass nor invisible (`lit` in `sim.js`): the tower strikes him, and its team sees him half transparent and can aim at him. He stays invisible all the same, so one step out of the ring hides him again. An invisible hero starts no attack by himself on auto attack or on guard, because that would give him away.
+
+Left alone for `SIEGE.heal.after` seconds, with no enemy soldier in its ring, a tower or Heart wins back `SIEGE.heal.rate` of its health every second.
+
 ## Sounds and music
 
 The sounds are recordings of real things: blades, bows, a rifle, chains, water, stone, wood, leaves, birds. `tools/sfx/recipe.py` says how each sound is cut and layered, `python3 tools/sfx/build.py <folder with the recordings>` makes `public/sfx/bank.mp3` and `public/js/bank.js`. A sound that repeats has several takes and changes a little in pitch.

@@ -12,7 +12,7 @@ export const INFO = {
     e: ['Bubble Brew', 'Bubbles burst around you, hurting and slowing. You also take less damage.', I('<circle cx="17" cy="29" r="10"/><circle cx="34" cy="17" r="7"/><circle cx="35" cy="36" r="4"/><path d="M12 26c1-2 3-3 5-3"/>')],
     r: ['Undertow', 'Spin with the anchor out and drag everyone nearby into the whirlpool.', I('<path d="M24 24c0-3 5-3 5 1s-8 6-11 1 1-13 9-12 13 10 8 17-17 9-23 3S7 14 14 9"/>')] } },
   flick: { name: 'Flick', role: 'Ambusher', line: 'A chameleon pickpocket. Hits hardest from behind.', color: '#ff6b95', ink: '#5a0f2c', stats: [2, 5, 5], skills: {
-    q: ['Fade Out', 'Turn invisible and run faster. Your first stab from hiding hurts far more.', I('<path d="M5 24s7-12 19-12 19 12 19 12-7 12-19 12S5 24 5 24z" stroke-dasharray="5 6"/><circle cx="24" cy="24" r="5"/>')],
+    q: ['Fade Out', 'Turn invisible and run faster. Your first stab from hiding hurts far more. Only towers see you.', I('<path d="M5 24s7-12 19-12 19 12 19 12-7 12-19 12S5 24 5 24z" stroke-dasharray="5 6"/><circle cx="24" cy="24" r="5"/>')],
     e: ['Tongue Zip', 'Your tongue catches the hero you point at, and you land behind them with a stab. Point at nobody and it sticks to a hedge and pulls you there.', I('<path d="M7 31c8 0 9-14 18-14 6 0 8 4 13 4"/><circle cx="39" cy="21" r="5" fill="currentColor"/><path d="M5 23c4 1 7 3 8 7M5 38c4 0 8-2 9-5"/>')],
     r: ['Quick Cuts', 'Vanish into a flurry, slashing between nearby heroes. Nobody can hit you meanwhile.', I('<path d="M8 40L38 8M40 40L10 8M14 24H4M44 24H34"/>')] } },
   neva: { name: 'Neva', role: 'Archer', line: 'A small archer in a very big parka. Everything she shoots slows down.', color: '#7ed3ff', ink: '#0d3457', stats: [2, 4, 3], skills: {
@@ -45,7 +45,7 @@ export const INFO = {
     r: ['Wheel of Suns', 'Throw eight blades in a circle. They hang in the air for a moment, then race back through everyone.', I('<circle cx="24" cy="24" r="6"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/>')] } },
 };
 export const ITEM = {
-  flask: ['Life Flask', 'Drink it and your health is full again.'], cloak: ['Shade Cloak', 'Nobody can see you for a while, and you run faster. Attacking ends it.'], fury: ['Double Damage', 'Everything you do hurts twice as much.'], ghost: ['Ghost Step', 'Walk straight through hedges, stones and people.'], shove: ['Shove Staff', 'A mighty push where you point, over any hedge. Get in, or get out.'],
+  flask: ['Life Flask', 'Drink it and your health is full again.'], cloak: ['Shade Cloak', 'Only towers can see you for a while, and you run faster. Attacking ends it.'], fury: ['Double Damage', 'Everything you do hurts twice as much.'], ghost: ['Ghost Step', 'Walk straight through hedges, stones and people.'], shove: ['Shove Staff', 'A mighty push where you point, over any hedge. Get in, or get out.'],
   bomb: ['Boom Gourd', 'Throw it. Big blast, big shove.'], snare: ['Snare Vine', 'Lay a hidden trap that holds a hero in place.'], boots: ['Winged Boots', 'Run much faster. Shakes off slows and traps.'], bark: ['Bark Shield', 'Soaks up damage before your health does.'], bell: ['Swap Bell', 'Trade places with an enemy in sight and stun them.'],
   giant: ['Giant Seed', 'Grow huge: more health, more damage, tougher skin.'], comet: ['Pocket Comet', 'Call a comet down where you aim.'],
 };

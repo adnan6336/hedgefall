@@ -19,7 +19,7 @@ export class Sim {
     this.chests = S.C.map((c, i) => ({ ...c, id: i, open: true, t: 2 + (i * 3) % 8 })); this.pots = S.P.map((p, i) => ({ ...p, id: i, alive: true, t: 0, r: .5 })); this.gourds = S.B.map((p, i) => ({ ...p, id: i, alive: true, t: 0, fuse: 0, r: .6 }));
     this.pears = S.p.map((p, i) => ({ x: p.x, z: p.z, id: i, alive: i % 2 === 0, t: 12 })); this.mobs = S.K.map((k, i) => this._mob(k, i)); this.gold = null; this.goldT = 26;
     this.shots = []; this.lobs = []; this.zones = []; this.ice = []; this.decoys = []; this.drops = []; this.bolts = []; this.troops = []; this.towers = []; this.waveT = SIEGE.first; this.waves = 0;
-    if (this.mode === 'siege') this.towers = this.M.towers.map((t, i) => ({ id: i, team: t.team, lane: t.lane, tier: t.tier, r: t.tier === 2 ? 1.75 : 1, x: t.x, z: t.z, rr: t.r, cc: t.c, hp: SIEGE.tower[t.tier].hp, max: SIEGE.tower[t.tier].hp, alive: true, cd: 1, on: null, n: 0 }));
+    if (this.mode === 'siege') this.towers = this.M.towers.map((t, i) => ({ id: i, team: t.team, lane: t.lane, tier: t.tier, r: t.tier === 2 ? 1.75 : 1, x: t.x, z: t.z, rr: t.r, cc: t.c, hp: SIEGE.tower[t.tier].hp, max: SIEGE.tower[t.tier].hp, sore: -99, alive: true, cd: 1, on: null, n: 0 }));
     this.starts = S.s.map(s => ({ x: s.x, z: s.z })); // four corners first, then the sides
     this.starts.sort((a, b) => hypot(b.x, b.z) - hypot(a.x, a.z));
     this.home = this.M.home || [this.starts.reduce((a, b) => b.x + b.z < a.x + a.z ? b : a), this.starts.reduce((a, b) => b.x + b.z > a.x + a.z ? b : a)];
@@ -71,8 +71,12 @@ export class Sim {
   walk(x0, z0, x1, z1, r) { const d = hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .5); for (let i = 1; i <= n; i++) if (!this.free(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r)) return false; return true; }
   inGrass(h) { const M = this.M, r = M.row(h.z), c = M.col(h.x); return M.in(r, c) && M.grass[r * M.W + c] === 1; }
   sees(a, b) { // can a see b? (walls do not hide in this camera; grass and stealth do)
-    if (b.dead > 0) return false; if (a.team === b.team) return true; if (b.invis > 0) return false; if (b.reveal > 0) return true; if (this.inGrass(b)) { if (dist(a, b) < 2.7) return true; if (this.team) for (const o of this.heroes) if (o !== a && o.team === a.team && o.dead <= 0 && dist(o, b) < 2.7) return true; return false; } return true;
+    if (b.dead > 0) return false; if (a.team === b.team || this.lit(b)) return true; if (b.invis > 0) return false; if (b.reveal > 0) return true; if (this.inGrass(b)) { if (dist(a, b) < 2.7) return true; if (this.team) for (const o of this.heroes) if (o !== a && o.team === a.team && o.dead <= 0 && dist(o, b) < 2.7) return true; return false; } return true;
   }
+  /** In the ring of a tower or Heart of the other side everybody is seen, in the grass and invisible too. He stays invisible all the same: one step out of the ring and he is gone again. */
+  lit(h) { for (const t of this.towers) if (t.alive && t.team !== h.team && this.ringed(t, h)) return true; return false; }
+  /** Invisible, and no tower gives him away. */
+  hid(h) { return h.invis > 0 && !this.lit(h); }
   target(h) { return h.dead <= 0 && h.untouch <= 0; }
 
   // ---------- what an attack or a skill is aimed at: { k: kind, id }
@@ -254,7 +258,7 @@ export class Sim {
   turn(h, a, k, dt) { h.yaw = wrap(h.yaw + wrap(a - h.yaw) * (1 - Math.exp(-k * dt))); }
   stepAct(h, u, dt) {
     const a = h.act; a.t += dt; if (!a.done && a.tg) { // whoever it is meant for has to be there until it goes off
-      const o = this.find(a.tg); if (!o || a.lost || !this.may(h, o, a.tg.k) || a.tg.k === 'hero' && o.invis > 0) { h.act = null; if (a.k === 'atk') h.cd.atk = 0; else h.cd[a.k] = min(h.cd[a.k], 1); this.ev('cancel', { id: h.id, k: a.k, n: h.combo, lost: 1 }); return; }
+      const o = this.find(a.tg); if (!o || a.lost || !this.may(h, o, a.tg.k) || a.tg.k === 'hero' && this.hid(o)) { h.act = null; if (a.k === 'atk') h.cd.atk = 0; else h.cd[a.k] = min(h.cd[a.k], 1); this.ev('cancel', { id: h.id, k: a.k, n: h.combo, lost: 1 }); return; }
     }
     if (!a.done && a.t >= a.w) { a.done = true; this.fire(h, a); } if (h.act === a && a.t >= a.d) h.act = null;
   }
@@ -288,7 +292,7 @@ export class Sim {
       case 'fathom.q': this.shot(h, { kind: 'anchor', a: a.aim, v: 25, range: K.range, dmg: K.dmg, rad: .5 }); h.hold = .5; break;
       case 'fathom.e': h.bub = K.t; this.zone(h, 'bubbles', { follow: true, r: K.r, life: K.t }); this.ev('bubbles', { id: h.id }); break;
       case 'fathom.r': this.zone(h, 'whirl', { follow: true, r: K.r, life: K.t }); this.ev('whirl', { id: h.id, d: K.t }); break;
-      case 'flick.q': h.invis = K.t; h.reveal = 0; this.lose(h); this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); break;
+      case 'flick.q': h.invis = K.t; h.reveal = 0; if (!this.lit(h)) this.lose(h); this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); break;
       case 'flick.e': this.shot(h, { kind: 'tongue', a: a.aim, v: 36, range: K.range, dmg: 0, rad: .42, to: a.tg ? { ...a.tg } : null }); h.hold = .3; break;
       case 'flick.r': h.untouch = 1.6; this.lose(h); h.act = { k: 'cuts', t: 0, w: 9, d: 1.6, mv: 0, aim: a.aim, done: true }; this.ev('cuts', { id: h.id, on: true }); this.zone(h, 'cuts', { follow: true, r: 5.2, life: 1.55, n: 0 }); break;
       case 'neva.q': { const vol = [], m = (K.n - 1) / 2; for (let i = -m; i <= m; i++) this.shot(h, { kind: 'arrow', a: a.aim + i * .17, v: 19, range: K.range, dmg: K.dmg, slow: K.slow, slowT: K.slowT, vol, frost: true }); this.ev('fan', { id: h.id }); break; }
@@ -333,7 +337,7 @@ export class Sim {
     else if (it === 'giant') { h.giant = I.t; const m = this.full(h); h.hp = min(m, h.hp + m - h.max); h.max = m; this.ev('giant', { id: h.id, on: true }); }
     else if (it === 'comet') { const [x, z] = reach(I.range); this.zone(h, 'comet', { x, z, r: I.r, life: I.wait }); this.ev('comet', { x, z, r: I.r, d: I.wait }); }
     else if (it === 'flask') { this.heal(h, h.max); h.burnT = 0; this.ev('flask', { id: h.id }); }
-    else if (it === 'cloak') { h.invis = I.t; h.reveal = 0; this.lose(h); this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); }
+    else if (it === 'cloak') { h.invis = I.t; h.reveal = 0; if (!this.lit(h)) this.lose(h); this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); }
     else if (it === 'fury') { h.fury = I.t; this.ev('fury', { id: h.id, on: true }); }
     else if (it === 'ghost') { h.phase = I.t; h.root = 0; this.ev('ghost', { id: h.id, on: true }); }
     else if (it === 'shove') { const x = h.x, z = h.z; this.shove(h, a.aim); this.ev('shove', { id: h.id, x, z, x2: h.dash.x, z2: h.dash.z }); }
@@ -487,7 +491,7 @@ export class Sim {
   faces(h, t) { return h.dead <= 0 && this.ringed(t, h) || !!h.into && h.into.t > this.t - 3 && h.into.L.includes(t.id); }
   hurtTower(t, dmg, src) {
     if (!t.alive || this.over) return; if (!this.open(t)) { if (!(t.no > this.t)) { t.no = this.t + 1.2; this.ev('shut', { i: t.id, id: src ? src.id : -1 }); } return; }
-    if (src && !this.faces(src, t)) { if (!(src.told > this.t)) { src.told = this.t + 6; this.ev('shut', { i: t.id, id: src.id, far: 1 }); } return; } t.hp -= dmg; t.sore = this.t; this.ev('twhurt', { i: t.id, amt: round(dmg), src: src ? src.id : -1 }); if (src) { src.aggr = 1; src.reveal = max(src.reveal, 1.2); } if (t.hp > 0) return;
+    if (src && !this.faces(src, t)) { if (!(src.told > this.t)) { src.told = this.t + 6; this.ev('shut', { i: t.id, id: src.id, far: 1 }); } return; } t.hp -= dmg; t.sore = this.t; this.ev('twhurt', { i: t.id, amt: round(dmg), src: src ? src.id : -1 }); if (src) src.aggr = 1; if (t.hp > 0) return;
     t.hp = 0; t.alive = false; this.ev('twdown', { i: t.id, x: t.x, z: t.z, team: t.team, tier: t.tier, by: src ? src.id : -1 }); for (const h of this.heroes) if (h.team !== t.team) this.gain(h, XP.tower); if (t.tier === 2) this.finish(1 - t.team);
   }
   bolt(from, to, k, dmg, v) { const T = max(.08, hypot(to.x - from.x, to.z - from.z) / v); this.bolts.push({ t: T, k, to, dmg, team: from.team }); return T; }
@@ -501,13 +505,14 @@ export class Sim {
     this.bolts = this.bolts.filter(b => !b.gone); this.troops = L.filter(t => t.hp > 0);
   }
   stepTroop(t, dt, frozen) {
-    if (frozen(t, t.team)) return; const B = t.bow ? SIEGE.bow : SIEGE.foot; if (t.slowT > 0) t.slowT -= dt; if (t.cd > 0) t.cd -= dt; const R = this.M.roads[t.team][t.lane], gone = (o, k) => k === 'hero' ? o.dead > 0 || !this.target(o) || o.invis > 0 : k === 'tower' ? !o.alive : k === 'decoy' ? o.gone : o.hp <= 0;
+    if (frozen(t, t.team)) return; const B = t.bow ? SIEGE.bow : SIEGE.foot; if (t.slowT > 0) t.slowT -= dt; if (t.cd > 0) t.cd -= dt; const R = this.M.roads[t.team][t.lane], gone = (o, k) => k === 'hero' ? o.dead > 0 || !this.target(o) || this.hid(o) : k === 'tower' ? !o.alive : k === 'decoy' ? o.gone : o.hp <= 0;
     if ((t.look -= dt) <= 0 || t.on && gone(t.on.o, t.on.k)) { t.look = .3; let b = null, bd = 6; const see = (o, k, w) => { const d = dist(o, t) - o.r + w; if (d < bd) { bd = d; b = { o, k }; } }; for (const o of this.troops) if (o.team !== t.team && o.hp > 0) see(o, 'troop', 0); for (const o of this.heroes) if (o.team !== t.team && this.target(o) && this.sees(t, o)) see(o, 'hero', o.aggr > 0 ? .5 : 2); for (const o of this.decoys) if (!o.gone && this.heroes[o.owner].team !== t.team) see(o, 'decoy', 1); for (const o of this.towers) if (o.alive && o.team !== t.team && this.open(o)) see(o, 'tower', 1); t.on = b; }
     let tx, tz, go = true; if (t.on) { const o = t.on.o, d = dist(o, t) - o.r - t.r; tx = o.x; tz = o.z; if (d < B.reach - .3) { go = false; t.yaw = wrap(t.yaw + wrap(atan2(tx - t.x, tz - t.z) - t.yaw) * min(1, 10 * dt)); if (t.cd <= 0) { t.cd = B.cd; const dmg = t.dmg * (t.on.k === 'tower' ? 1.25 : 1), T = this.bolt(t, o, t.on.k, dmg, t.bow ? 14 : 40); this.ev('trhit', { i: t.id, k: t.on.k, o: o.id, d: T, bow: t.bow ? 1 : 0 }); } } }
     else { while (t.wp < R.length - 1 && hypot(R[t.wp][0] - t.x, R[t.wp][1] - t.z) < 1.6) t.wp++; [tx, tz] = R[t.wp]; tz += (t.id % 3 - 1) * .7; }
     if (go) { const dx = tx - t.x, dz = tz - t.z, d = hypot(dx, dz) || 1, sp = B.sp * (t.slowT > 0 ? 1 - t.slow : 1), x = t.x, z = t.z; if (d > .1) this.move(t, dx / d * sp * dt, dz / d * sp * dt, t.r); t.vx = (t.x - x) / dt; t.vz = (t.z - z) / dt; t.yaw = wrap(t.yaw + wrap(atan2(dx, dz) - t.yaw) * min(1, 8 * dt)); t.hop += dt * 2.2; } else t.vx = t.vz = 0;
   }
   stepTower(t, dt) {
+    if (t.hp < t.max && this.t - t.sore > SIEGE.heal.after && !this.troops.some(q => q.team !== t.team && q.hp > 0 && this.ringed(t, q))) t.hp = min(t.max, t.hp + t.max * SIEGE.heal.rate * dt);
     t.cd -= dt; const R = SIEGE.range, ok = o => o && this.ringed(t, o), hero = o => o.team !== t.team && this.target(o) && this.sees(t, o) && ok(o); if (t.cd > 0) return;
     // whoever attacks our heroes here comes first, then soldiers, then any hero
     let b = null; for (const o of this.heroes) if (hero(o) && o.aggr > 0 && this.heroes.some(q => q.team === t.team && q.dead <= 0 && q.by === o.id && q.byT > 6 && dist(q, t) < R + 3)) { b = { o, k: 'hero' }; break; }

@@ -61,7 +61,8 @@ export class Orders {
   step(h, dt, steer) {
     const S = this.S; h.ai.pt = (h.ai.pt || 0) - dt; if (this.gone && (this.gone.t -= dt) <= 0) this.gone = null; // lets the path be worked out again as we go
     if (h.dead > 0) { this.clear(); return null; } if (steer) { this.goal = null; if (this.foe?.auto) this.foe = null; }
-    const G = this.goal; if (G?.atk && (this.look -= dt) <= 0) { this.look = .15; const b = this.scan(h, S.foesOf(h)), F = this.foe, o = S.find(F), R = S.reach(h), far = o && S.gap(h, o, F.k) > S.reach(h, o, F.k); if (b && (!o || b.k === 'hero' && F.k !== 'hero' || far && b.d < R)) { this.foe = { k: b.k, id: b.id, auto: true }; this.lost = 0; this.last = null; } }
+    const G = this.goal, shy = h.invis > 0 && !!G && (G.next || G.done); if (shy && this.foe?.auto) this.foe = null; // an invisible hero starts nothing by himself: it would give him away
+    if (G?.atk && !shy && (this.look -= dt) <= 0) { this.look = .15; const b = this.scan(h, S.foesOf(h)), F = this.foe, o = S.find(F), R = S.reach(h), far = o && S.gap(h, o, F.k) > S.reach(h, o, F.k); if (b && (!o || b.k === 'hero' && F.k !== 'hero' || far && b.d < R)) { this.foe = { k: b.k, id: b.id, auto: true }; this.lost = 0; this.last = null; } }
     if (this.foe) { const u = this.fight(h, dt, steer); if (u) { this.fresh(); return u; } }
     return this.goal ? this.head(h, dt) : null;
   }

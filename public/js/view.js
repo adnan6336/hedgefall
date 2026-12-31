@@ -86,7 +86,7 @@ export class View {
   snap() { const s = this.sim; this.heroes.forEach((v, i) => { const h = s.heroes[i]; v.px = h.x; v.pz = h.z; v.pyaw = h.yaw; }); }
   side(t) { return t === this.team ? 'A' : 'B'; } // whose is it, seen from my side
   tone(h) { return this.team < 0 ? this.heroes[h.id].color : SIDE[this.side(h.team)]; }
-  seen(h) { const me = this.sim.heroes[this.me]; if (!me || h.id === this.me || me.dead > 0 || this.sim.over) return true; if (h.invis > 0) return h.team === me.team; return this.sim.sees(me, h); }
+  seen(h) { const me = this.sim.heroes[this.me]; if (!me || h.id === this.me || me.dead > 0 || this.sim.over) return true; return this.sim.sees(me, h); }
   at(id) { const v = this.heroes[id]; return [v.x, v.z]; }
   on(e) { // turn one game event into movement and shapes
     const S = this.sim, fx = this.fx, H = e.id !== undefined ? S.heroes[e.id] : null, V = e.id !== undefined ? this.heroes[e.id] : null, col = V ? V.color : '#fff', near = (x, z, k) => { const m = this.focus, d = Math.hypot(x - m.x, z - m.z); if (d < 16) this.shake = Math.min(1, this.shake + k * (1 - d / 16)); };
@@ -176,7 +176,7 @@ export class View {
     // heroes
     S.heroes.forEach((h, i) => {
       const v = this.heroes[i], far = Math.hypot(h.x - v.px, h.z - v.pz) > 1.7; v.x = (far ? h.x : lerp(v.px, h.x, al)) + (h.ox || 0); v.z = (far ? h.z : lerp(v.pz, h.z, al)) + (h.oz || 0); v.yaw = lerpA(v.pyaw, h.yaw, al); const A = v.an, dead = h.dead > 0;
-      if (dead) { v.dieT = (v.dieT ?? 0) + dt; v.fade = 1 - smooth((v.dieT - 1.5) / .9); } let vis = v.fade > .02 && this.seen(h), alpha = v.fade; if (!dead && h.invis > 0) alpha = h.id === this.me || S.over || h.team === this.team ? .42 : 0; else if (!dead && h.phase > 0) alpha = .62; A.form = h.run && !dead ? h.run.k : null; v.alpha = damp(v.alpha ?? 1, vis ? alpha : 0, vis ? 14 : 30, dt); vis = v.alpha > .04;
+      if (dead) { v.dieT = (v.dieT ?? 0) + dt; v.fade = 1 - smooth((v.dieT - 1.5) / .9); } let vis = v.fade > .02 && this.seen(h), alpha = v.fade; if (!dead && h.invis > 0) alpha = S.lit(h) ? .72 : h.id === this.me || S.over || h.team === this.team ? .42 : 0; else if (!dead && h.phase > 0) alpha = .62; A.form = h.run && !dead ? h.run.k : null; v.alpha = damp(v.alpha ?? 1, vis ? alpha : 0, vis ? 14 : 30, dt); vis = v.alpha > .04;
       if (!dead && !S.over) { const n = A.act && A.act.name, st = (h.stun > .14 || h.sleep > .05) && !h.pull; if (v.key === 'saffi' && n === 'e' && !(h.spin > 0) && A.act.t > .3) A.stop('e'); if (st && n !== 'stun') A.play('stun'); else if (!st && n === 'stun') A.stop('stun'); if (!h.pull && n === 'pull') A.stop('pull'); if (n === 'open' && !h.opening) A.stop('open'); }
       v.grow = damp(v.grow, h.giant > 0 ? 1.42 : 1, 9, dt); const sc = v.size * v.grow; v.root.visible = vis || v.alpha > .04; v.vis = v.root.visible;
       const off = Math.abs(v.x - this.focus.x) > 19 || v.z - this.focus.z > 13 || this.focus.z - v.z > 19; if (off && i !== this.me) { v.root.visible = v.vis = false; if (dead) return; }
