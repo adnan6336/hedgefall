@@ -25,10 +25,18 @@ class WebLink {
 }
 const secret = () => [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, '0')).join('');
 export const roomCode = () => { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return [...crypto.getRandomValues(new Uint8Array(5))].map((v) => L[v % L.length]).join(''); };
+/** A code for a new room that is near. Cloudflare puts a room in one data centre for good, and from Karachi that made anything from 105 to
+ *  370 ms, also within one region. So several are tried at once and the quickest wins; '' leaves the choice to Cloudflare. */
+const PLACES = ['me', 'me', 'me', 'afr', 'afr', 'eeur', 'eeur', 'weur', ''];
+export async function nearRoom(path = '', limit = 2600) {
+  const stop = new AbortController(), T = PLACES.map((at) => ({ at, code: roomCode(), ms: 1e9, n: 0 }));
+  const all = Promise.all(T.map(async (r) => { try { for (let i = 0; i < 5; i++) { const t = performance.now(), a = await fetch(`${path}/ws/${r.code}/ping${r.at ? '?at=' + r.at : ''}`, { cache: 'no-store', signal: stop.signal }); if (!a.ok) return; if (i) { r.ms = Math.min(r.ms, performance.now() - t); r.n++; } } } catch { /* too slow, or no line */ } }));
+  await Promise.race([all, new Promise((r) => setTimeout(r, limit))]); stop.abort(); const b = T.filter((r) => r.n > 1).sort((x, y) => x.ms - y.ms)[0]; nearRoom.last = T.map((r) => [r.at, Math.round(r.ms)]); return b ? b.code : roomCode();
+}
 const WAYS = ['socket', 'stream', 'poll'], PATIENCE = [5000, 7000, 10000]; // best first, and how long each may take to answer
 const keep = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; } };
 export class Net {
-  way = 0; proved = -1; ws = null; closed = true; tries = 0; code = ''; rtt = 0; ping = 0; seated = false;
+  way = 0; proved = -1; ws = null; closed = true; tries = 0; code = ''; rtt = 0; ping = 0; seated = false; took = [];
   /** @param o {path, ver, key} for another game on the same server */
   constructor(on, { path = '', ver = VER, key = 'hf' } = {}) { this.on = on; this.path = path; this.ver = ver; this.key = key; this.pid = keep(key + '.pid') || secret(); keep(key + '.pid', this.pid); this.way = clamp3(+(keep(key + '.way') ?? 0)); const f = new URLSearchParams(location.search).get('link'); if (WAYS.includes(f)) { this.way = WAYS.indexOf(f); this.force = true; } }
   get wayName() { return WAYS[this.way]; }
@@ -45,8 +53,8 @@ export class Net {
     ws.onmessage = (e) => {
       if (gone || this.ws !== ws) return; // late messages after leaving must not bring the room back
       quiet = 0; let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (!live) { live = true; clearTimeout(limit); this.tries = 0; this.proved = way; keep(this.key + '.way', way); const beat = () => { if (++quiet > 6) end(); else this.send({ t: 'ping', at: Math.round(performance.now()) }); }; this.ping = setInterval(beat, 2000); beat(); }
-      if (m.t === 'pong') { const r = performance.now() - m.at; this.rtt = this.rtt ? this.rtt * .6 + r * .4 : r; return; }
+      if (!live) { live = true; clearTimeout(limit); this.tries = 0; this.proved = way; keep(this.key + '.way', way); const beat = () => { if (++quiet > 6) end(); else this.send({ t: 'ping', at: Math.round(performance.now()) }); }; this.took = []; this.ping = setInterval(beat, 2000); for (const t of [0, 300, 600, 900, 1200]) setTimeout(() => { if (this.ws === ws && !gone) beat(); }, t); }
+      if (m.t === 'pong') { const r = performance.now() - m.at; this.took.push(r); if (this.took.length > 7) this.took.shift(); this.rtt = [...this.took].sort((a, b) => a - b)[this.took.length >> 1]; return; } // the middle of the last seven, so one hiccup does not count
       if (m.t === 'bye') { off(); clearInterval(this.ping); if (m.why === 'taken') { this.connect(roomCode(), name, true, hero); return; } this.closed = true; this.seated = false; try { ws.close(); } catch { /* gone */ } }
       if (m.t === 'you') this.seated = true; this.on(m);
     };

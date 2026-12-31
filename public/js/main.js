@@ -6,7 +6,7 @@ import { UI } from './ui.js';
 import { INFO, ORDER, MODE } from './data.js';
 import { cast } from './rules.js';
 import * as snd from './audio.js';
-import { Net, roomCode } from './net.js';
+import { Net, nearRoom } from './net.js';
 import { Online } from './online.js';
 import { Orders } from './orders.js';
 import { Cursor } from './cursor.js';
@@ -72,7 +72,7 @@ const app = window.app = {
     try { const r = await fetch('net.json', { cache: 'no-store' }); this.can = r.ok && (await r.json()).online === true; } catch { this.can = false; }
     const go = (code, create) => { snd.start(); const name = nm.value.trim().slice(0, 14) || 'Player'; store.set('name', name); say('Connecting…'); this.seat = -1; this.net.tries = 0; this.net.connect(code, name, create, ORDER[this.sel]); this.mine = create; };
     $('#friends').onclick = () => { snd.start(); snd.play('ui'); if (this.room) { this.leave(); return; } say(''); $('#join').hidden = false; $('#joinon').hidden = !this.can; $('#joinoff').hidden = this.can; if (ONLINE_HOME) { $('#home').href = ONLINE_HOME; $('#home').textContent = ONLINE_HOME.replace('https://', ''); } if (this.can) nm.focus(); };
-    $('#joinx').onclick = () => { $('#join').hidden = true; if (!this.room) this.net.close(); }; $('#make').onclick = () => go(roomCode(), true); $('#joinb').onclick = () => { const c = cd.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { say('A room code has five letters.'); return; } go(c, false); }; cd.onkeydown = e => { if (e.key === 'Enter') $('#joinb').click(); };
+    $('#joinx').onclick = () => { $('#join').hidden = true; if (!this.room) this.net.close(); }; $('#make').onclick = async () => { const b = $('#make'); if (b.disabled) return; b.disabled = true; snd.start(); say('Looking for the fastest server…'); const code = await nearRoom(); b.disabled = false; if (!$('#join').hidden && !this.room) go(code, true); }; $('#joinb').onclick = () => { const c = cd.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { say('A room code has five letters.'); return; } go(c, false); }; cd.onkeydown = e => { if (e.key === 'Enter') $('#joinb').click(); };
     $('#copy').onclick = async () => { const t = `${location.origin}${location.pathname}?room=${this.room.code}`, b = $('#copy'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = t; } setTimeout(() => { b.textContent = 'Copy link'; }, 2500); };
     if (q && this.can) { cd.value = q.toUpperCase().slice(0, 5); if (store.get('name', '')) $('#joinb').click(); $('#join').hidden = !!this.room; $('#joinon').hidden = false; $('#joinoff').hidden = true; if (!nm.value) nm.focus(); }
   },
