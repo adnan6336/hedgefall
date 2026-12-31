@@ -18,6 +18,7 @@ export default {
     const u = new URL(q.url), m = u.pathname.match(/^\/ws\/([A-Z]{5})(\/web)?$/); if (!m) return env.ASSETS.fetch(q);
     if (m[2] ? q.method !== 'POST' : q.headers.get('Upgrade') !== 'websocket') return new Response('This address is for game connections.', { status: 426 });
     const o = q.headers.get('Origin'); let ok = !o; try { ok ||= new URL(o).host === u.host; } catch { /* not an address */ } if (!ok) return new Response('Wrong origin', { status: 403 });
-    return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(q);
+    const at = u.searchParams.get('at'), H = ['wnam', 'enam', 'sam', 'weur', 'eeur', 'apac', 'apac-ne', 'apac-se', 'oc', 'afr', 'me'];
+    return env.ROOMS.get(env.ROOMS.idFromName(m[1]), H.includes(at) ? { locationHint: at } : undefined).fetch(q);
   },
 };
