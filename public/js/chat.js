@@ -11,7 +11,7 @@ export class Chat {
   }
   /** Do the people in this match have sides? */
   sides() { const S = this.app.sim; return !!this.app.on && !!MODES[S.mode].team && S.mode !== 'drill'; }
-  label() { const all = this.all || !this.sides(); $('#chatto').textContent = all ? 'All' : 'Team'; $('#chatto').classList.toggle('all', all); $('#chatin').placeholder = this.sides() ? 'Enter sends, Tab changes who reads it' : 'Enter sends'; }
+  label() { const all = this.all || !this.sides(); $('#chatto').textContent = all ? 'All' : 'Team'; $('#chatto').classList.toggle('all', all); $('#chatin').placeholder = this.sides() ? 'Tab: team or all' : 'Enter sends'; }
   /** Start writing. False when there is nobody to write to. */
   open(all) { if (!this.app.room) return false; this.all = all; this.app.input.k = {}; $('#chatf').hidden = false; $('#chat').classList.add('open'); this.label(); $('#chatin').focus(); return true; }
   shut() { $('#chatf').hidden = true; $('#chat').classList.remove('open'); $('#chatin').blur(); $('#c').focus?.(); }

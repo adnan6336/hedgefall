@@ -32,7 +32,19 @@ Edit the files in `public`. `tools/pack.mjs` copies them to `dist` in a folder n
 
 ## Playing with friends
 
-**With friends** on the hero screen, then **Create a room**. Send the link or the five-letter code. The host picks the mode, the team size and how strong the computers are (or None), and starts the match. In a team mode everybody can switch sides while there is room. Someone who comes late takes over a computer hero; if someone leaves, the computer takes over theirs.
+**With friends** on the hero screen, then **Create a room**. Send the link or the five-letter code. The host picks the mode, the team size and how strong the computers are (or None), and starts the match. In a team mode everybody can switch sides while there is room. Someone who comes late takes over a computer hero; if someone leaves, the computer takes over theirs. Everybody in the room can chat, in the lobby and during the match.
+
+## Where a match runs, and slow lines
+
+The room is at Cloudflare. From there every guest tries to reach the host directly, browser to browser (WebRTC, `public/js/direct.js`); the lobby shows the time in green. If everybody has such a line when the match starts, it runs in the host's browser, in a worker (`host.js`) with the same `room.js`. If somebody has none, it runs at Cloudflare. `?direct=off` in the address turns this off.
+
+- A player sends orders ("attack this one", "walk there"), not positions. The room carries them out with everybody where they really are, so a slow line never makes a blow miss. If the line goes quiet, the last order still stands.
+- The player's own screen runs the same rules at once (prediction) and is corrected with every report. Others are drawn a moment late, as a smooth line between two reports.
+- Every act has a number, so screen and room never show the same blow twice.
+
+## The practice arena
+
+Typing its secret code into the join box opens it. The code is not in this repository, only its fingerprint (`ARENA` in `server/worker.mjs`, with a line that says how to change it). `drill.js` holds what an opponent can be told to do, `drillui.js` the panel and the measurements.
 
 ## When a network blocks WebSockets
 
@@ -43,7 +55,11 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | File | What it does |
 | --- | --- |
 | `public/js/rules.js` | Every number of the game: heroes, skills, levels, treasures, modes, towers. The rules and the hover texts both read it |
-| `public/js/sim.js`, `map.js`, `bots.js` | The rules, both maps and the computer players. The room and the solo game use the same files |
+| `public/js/sim.js`, `map.js`, `bots.js` | The rules, the maps and the computer players. The room and the solo game use the same files |
+| `public/js/orders.js` | From a click to what a hero does: attack, walk, attack-move, walk up and cast |
+| `public/js/input.js`, `settings.js` | Mouse, keys, touch and pad; the settings sheet and key binding |
+| `public/js/direct.js`, `host.js` | The direct line between players and the match in the host's browser |
+| `public/js/drill.js`, `drillui.js`, `chat.js` | The practice arena and the chat |
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
@@ -55,16 +71,21 @@ three.js (in `public/vendor`) is included under the MIT licence.
 
 ## Controls
 
-`SCHEMES` in `public/js/input.js` holds the keys; the help window, the start card and the skill bar read them from there. Mouse + QWE is the first choice, WASD + mouse the other one.
+`PRESETS` and `ACTIONS` in `public/js/input.js` hold the keys; a player can change each of them in the settings.
 
-- Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing.
-- `A` (`X` with WASD), then a click: attack-move (`charge` in `public/js/orders.js`). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
-- Space or `H` puts the camera back over the hero. `public/js/minimap.js` draws the small map and takes its clicks.
+- Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
+- `A` (`X` with WASD), then a click: attack-move (`charge` in `orders.js`). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
+- Holding a skill key shows how far it goes and what it touches; letting go uses it.
+- Space or `H` puts the camera back over the hero, held down it follows him. `minimap.js` draws the small map and takes its clicks.
+
+## Attacks and skills
+
+An attack begins only when the target is inside the hero's range (`atk.melee` or `atk.range`), and then it lands: a blow reaches `LEASH` further, a shot follows. Only `lose` in `sim.js` gets somebody out of it (leap, push, swap, hiding, going underground), or ice and spinning blades in the way. `type` in `SKILLS` says how a skill is aimed: `unit`, `line`, `area`, `place`, `dir` or `self`.
 
 ## Changing numbers
 
 Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:
 
-1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says.
+1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says. `node tools/hits.mjs` checks that every attack that begins also lands.
 2. `node tools/balance.mjs 260 8 150 40` and the same with `ORD=1` in front (click-to-attack play) lets the computers fight. Free for all: a fair share is 17%. Team fight and base: 50%. One on one: 50%.
 3. Raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.

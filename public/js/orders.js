@@ -21,9 +21,9 @@ export class Orders {
   /** The nearest spot a hero can stand on: somebody pointing at the small map does not aim at the tile. */
   spot(x, z) { const S = this.S; for (let r = 0; r < 5; r += .5) for (let a = 0; a < 6.28; a += r ? .5 : 7) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (S.free(X, Z, .55)) return { x: X, z: Z }; } return { x, z }; }
   // what stands right now, to be sent and taken over
-  out() { const f = this.foe, g = this.goal, p = this.spell, c = v => Math.round(v * 100); return [f ? [f.k, f.id, (f.stay ? 1 : 0) | (f.auto ? 2 : 0)] : 0, g ? [c(g.x), c(g.z), (g.atk ? 1 : 0) | (g.done ? 2 : 0)] : 0, p ? [p.k, p.tg.k, p.tg.id] : 0]; }
+  out() { const f = this.foe, g = this.goal, p = this.spell, c = v => Math.round(v * 100); return [f ? [f.k, f.id, (f.stay ? 1 : 0) | (f.auto ? 2 : 0) | (f.held ? 4 : 0)] : 0, g ? [c(g.x), c(g.z), (g.atk ? 1 : 0) | (g.done ? 2 : 0)] : 0, p ? [p.k, p.tg.k, p.tg.id] : 0]; }
   take(a) {
-    const [f, g, p] = a; if (!f) this.foe = null; else { if (!this.foe || this.foe.k !== f[0] || this.foe.id !== f[1]) { this.lost = 0; this.last = null; } this.foe = { k: f[0], id: f[1], stay: !!(f[2] & 1), auto: !!(f[2] & 2) }; }
+    const [f, g, p] = a; if (!f) this.foe = null; else { if (!this.foe || this.foe.k !== f[0] || this.foe.id !== f[1]) { this.lost = 0; this.last = null; } this.foe = { k: f[0], id: f[1], stay: !!(f[2] & 1), auto: !!(f[2] & 2), held: !!(f[2] & 4) }; }
     if (!g) this.goal = null; else { const x = g[0] / 100, z = g[1] / 100; if (!this.goal || Math.hypot(this.goal.x - x, this.goal.z - z) > .02) this.fresh(); this.goal = { x, z, atk: !!(g[2] & 1), done: !!(g[2] & 2) }; } this.spell = p ? { k: p[0], tg: { k: p[1], id: p[2] } } : null;
   }
 
@@ -34,7 +34,7 @@ export class Orders {
   read(h, v, dt) {
     const S = this.S, steer = !!(v.mx || v.mz), u = { ax: v.ax, az: v.az, use: !!v.use, mx: v.mx || 0, mz: v.mz || 0 }; if (v.cmd) this.give(v.cmd); if (h.dead > 0) { this.clear(); return u; }
     for (const k of ['q', 'e', 'r', 'item']) if (v[k]) { if (v.tg && S.unit(h, k)) this.spell = { k, tg: v.tg }; else { u[k] = true; this.spell = null; } }
-    if (v.hit && !this.foe) { const f = this.pick(h, v); if (f) this.attack(f, true); }
+    if (this.foe?.held && !v.hit) this.foe = null; if (v.hit && !this.foe) { const f = this.pick(h, v); if (f) { this.attack(f, !v.near); this.foe.held = !!v.near; } } // held on the ground: only as long as the button is down
     const p = this.spell; if (p) { // somebody further away than the skill reaches: walk up first
       const o = S.find(p.tg), far = o && S.gap(h, o, p.tg.k) - S.unit(h, p.k); if (!o || steer && far > 0 || !S.may(h, o, p.tg.k) || p.tg.k === 'hero' && !S.sees(h, o) || p.k !== 'item' && h.cd[p.k] > .3 || p.k === 'item' && !h.item) this.spell = null;
       else if (far <= 0) { u[p.k] = true; u.tg = p.tg; const w = S.where(o); u.ax = w.x; u.az = w.z; this.spell = null; } else { const w = S.where(o); this.go(h, w.x, w.z, u); u.drop = true; return u; }

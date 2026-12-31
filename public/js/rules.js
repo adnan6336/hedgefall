@@ -5,16 +5,16 @@
 // atk.melee / atk.range: how far an attack reaches, from the hero's middle to the edge of whoever he hits. An attack only starts
 // inside that reach, and once it has started it lands (see LEASH and Sim.strike).
 export const HEROES = {
-  gnomon:  { hp: 920,  sp: 5.15, r: .58, atk: { melee: 2.2, arc: 1.15, dmg: 87, cd: .95, wind: .27 }, mv: .72 },
-  fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.1, arc: 1.05, dmg: 84, cd: 1.05, wind: .32 }, mv: .72 },
-  flick:   { hp: 770,  sp: 5.35, r: .46, atk: { melee: 1.65, arc: 1.15, dmg: 52, cd: .46, wind: .13 }, mv: .9 },
-  neva:    { hp: 735,  sp: 5.15, r: .46, atk: { range: 9.4, dmg: 70, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
-  tatters: { hp: 820,  sp: 5.1,  r: .48, atk: { range: 10, dmg: 102, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
-  rollo:   { hp: 1060, sp: 4.95, r: .6,  atk: { melee: 2.05, arc: 1.1, dmg: 85, cd: 1.0, wind: .28 }, mv: .74 },
-  wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 8.8, dmg: 74, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
-  morel:   { hp: 860,  sp: 5.0, r: .5,  atk: { range: 8.4, dmg: 75, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
+  gnomon:  { hp: 965,  sp: 5.15, r: .58, atk: { melee: 2.2, arc: 1.15, dmg: 88, cd: .95, wind: .27 }, mv: .72 },
+  fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.1, arc: 1.05, dmg: 86, cd: 1.05, wind: .32 }, mv: .72 },
+  flick:   { hp: 845,  sp: 5.35, r: .46, atk: { melee: 1.65, arc: 1.15, dmg: 55, cd: .46, wind: .13 }, mv: .9 },
+  neva:    { hp: 800,  sp: 5.15, r: .46, atk: { range: 9.4, dmg: 76, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
+  tatters: { hp: 845,  sp: 5.1,  r: .48, atk: { range: 10, dmg: 90, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
+  rollo:   { hp: 1100, sp: 4.95, r: .6,  atk: { melee: 2.05, arc: 1.1, dmg: 95, cd: 1.0, wind: .28 }, mv: .74 },
+  wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 8.8, dmg: 69, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
+  morel:   { hp: 860,  sp: 5.0, r: .5,  atk: { range: 8.4, dmg: 62, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
   digby:   { hp: 890,  sp: 5.0,  r: .52, atk: { melee: 1.9, arc: 1.1, dmg: 75, cd: .85, wind: .22 }, mv: .76 },
-  saffi:   { hp: 830,  sp: 5.3,  r: .48, atk: { melee: 2.0, arc: 1.2, dmg: 69, cd: .68, wind: .17 }, mv: .84 },
+  saffi:   { hp: 880,  sp: 5.3,  r: .48, atk: { melee: 2.0, arc: 1.2, dmg: 77, cd: .68, wind: .17 }, mv: .84 },
 };
 /** A blow that has begun still lands on somebody who walks this much further away. Only a leap, a push or a trick gets out of it. */
 export const LEASH = 2.6;
@@ -47,21 +47,21 @@ export const SKILLS = {
   tatters: {
     q: { type: 'area', c: 10, w: .24, d: .50, mv: .3, tick: 18, r: 2.5, t: 3.6, range: 9.5, slow: .32 },
     e: { type: 'dir', c: 10, w: .02, d: .42, mv: 0, dmg: 95, r: 2.3, t: 5, hp: 150, slow: .4, slowT: 1.2 },
-    r: { type: 'unit', c: 40, w: 1.1, d: 1.5, mv: 0, dmg: 250, range: 17, v: 52 } },
+    r: { type: 'unit', c: 40, w: 1.1, d: 1.5, mv: 0, dmg: 200, range: 17, v: 52 } },
   rollo: {
     q: { type: 'dir', c: 11, w: .22, d: .30, mv: .1, dmg: 95, t: 1.25, v: 11.5, stun: .5 },
     e: { type: 'self', c: 12, w: .10, d: 2.4, mv: .45, t: 2.3, cut: .65, dmg: 65, share: .5, most: 170, r: 3.0 },
     r: { type: 'area', c: 42, w: .20, d: .95, mv: 0, dmg: 205, range: 8, r: 3.7, stun: 1.0, air: .55 } },
   wick: {
-    q: { type: 'line', c: 7.5, w: .24, d: .48, mv: .3, dmg: 122, range: 10, r: 2.1, v: 17 },
+    q: { type: 'line', c: 7.5, w: .24, d: .48, mv: .3, dmg: 116, range: 10, r: 2.1, v: 17 },
     e: { type: 'area', c: 12, w: .26, d: .50, mv: .2, dmg: 85, range: 8.5, r: 2.0, wait: .6, stun: 1.1 },
     r: { type: 'line', c: 42, w: .50, d: .85, mv: 0, dmg: 235, range: 15, r: 1.9, v: 12, burn: 90, burnT: 3 } },
   morel: {
-    q: { type: 'area', c: 9, w: .24, d: .48, mv: .3, heal: 44, dps: 54, r: 2.8, t: 3.5, range: 8 },
+    q: { type: 'area', c: 9, w: .24, d: .48, mv: .3, heal: 44, dps: 48, r: 2.8, t: 3.5, range: 8 },
     e: { type: 'area', c: 13, w: .24, d: .50, mv: .3, dmg: 60, range: 8.5, r: 2.2, sleep: 1.9 },
     r: { type: 'self', c: 44, w: .40, d: .75, mv: .1, heal: 50, r: 5.6, t: 6, cut: .3, slow: .35 } },
   digby: {
-    q: { type: 'place', c: 11, w: .24, d: .50, mv: .2, dmg: 34, every: .8, range: 7.5, hp: 190, t: 10, reach: 3 },
+    q: { type: 'place', c: 11, w: .24, d: .50, mv: .2, dmg: 32, every: .8, range: 7.5, hp: 190, t: 10, reach: 3 },
     e: { type: 'dir', c: 12, w: .22, d: .30, mv: 0, dmg: 95, r: 2.0, t: 1.5, v: 8.6, stun: .55 },
     r: { type: 'line', c: 40, w: .34, d: .65, mv: .1, dmg: 250, range: 17, r: 3.1, v: 10 } },
   saffi: {
@@ -97,7 +97,7 @@ export const SIEGE = {
   first: 6, every: 22, melee: 3, ranged: 1, xp: 1, near: 10, // soldiers
   foot: { hp: 250, dmg: 21, cd: 1, reach: 1.15, r: .4, sp: 2.9 }, bow: { hp: 165, dmg: 25, cd: 1.3, reach: 6.2, r: .38, sp: 2.9 }, grow: .09, // stronger every minute
   tower: [{ hp: 2300 }, { hp: 2700 }, { hp: 4200 }], dmg: 96, foot2: 150, cd: 1.0, range: 8.2, ramp: .25, skill: .45, seeds: 6,
-  close: .35, // close-up fighters take this much less from towers and soldiers
+  close: .4, // close-up fighters take this much less from towers and soldiers
 };
 /** Who plays: the people first, then computers until the sides are full. set: { mode, size, level }. */
 export const LEVEL = { easy: .25, normal: .6, hard: .95 };
