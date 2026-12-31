@@ -12,6 +12,7 @@ import rollo from './heroes/rollo.js'; import wick from './heroes/wick.js'; impo
 export const SPEC = { gnomon, fathom, flick, neva, tatters, rollo, wick, morel, digby, saffi };
 export const SIDE = { A: '#46a6ff', B: '#ff5247' }; // my side is always blue, the other side always red
 const SHOT = { fire: 'fireball' }, GRIP = { arrow: 1.05, shot: 1.2, cart: 0, disc: 1.0 };
+const PITCH = .985; // how steeply the camera looks down in a match
 const V3 = THREE.Vector3, TAU = Math.PI * 2, _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new V3(), _s = new V3();
 const lerpA = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
 
@@ -40,7 +41,7 @@ class HeroView {
 export class View {
   constructor(canvas, o = {}) {
     THREE.ColorManagement.enabled = false; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: o.aa !== false, stencil: true, powerPreference: 'high-performance', alpha: false }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setClearColor(PAL.far); r.info.autoReset = true;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(34, 1, 1, 160); this.res = 1; this.base = Math.min(window.devicePixelRatio || 1, 1.5); this.heroes = []; this.focus = new V3(0, 0, 0); this.zoom = 19.5; this.shake = 0; this.t = 0; this.fxT = {}; this.shadows = true; this.me = -1; this.sim = null; this.decoyV = []; this.lastShots = new Map(); this.big = 1;
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(34, 1, 1, 160); this.res = 1; this.base = Math.min(window.devicePixelRatio || 1, 1.5); this.heroes = []; this.focus = new V3(0, 0, 0); this.free = this.held = null; this.zoom = 19.5; this.shake = 0; this.t = 0; this.fxT = {}; this.shadows = true; this.me = -1; this.sim = null; this.decoyV = []; this.lastShots = new Map(); this.big = 1;
   }
   size(w, h) { this.w = w; this.h = h; this.r.setPixelRatio(this.base * this.res); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   setRes(k) { this.res = k; this.r.setPixelRatio(this.base * k); this.r.setSize(this.w, this.h, false); }
@@ -80,7 +81,7 @@ export class View {
   // ---------- match
   begin(sim, me) {
     this.clear(); this.useMap(sim.M.name); this.team = sim.team ? sim.heroes[me].team : -1; this.trA = new Map(); this.bolts = []; this.towA = sim.towers.map(() => ({ hit: 0 })); this.pil = []; this.toads = 0; this.cam.clearViewOffset(); for (const e of this.world.front) e.visible = true; this.world.light(false); this.mode = 'play'; this.sim = sim; this.me = me; this.heroes = sim.heroes.map((h, i) => { const v = new HeroView(this, h.key); v.i = i; if (i === me) v.xray(); v.x = v.px = h.x; v.z = v.pz = h.z; v.yaw = v.pyaw = h.yaw; v.root.renderOrder = i; return v; });
-    this.heroes.forEach(h => { h.b.shadow.visible = this.shadows; }); walkers.value.forEach(w => w.set(999, 999, 0)); this.focus.set(sim.heroes[me]?.x || 0, 0, sim.heroes[me]?.z || 0); this.chestA = sim.chests.map(() => 0); this.chestT = sim.chests.map(() => 9); this.gateA = sim.gates.map(() => 0); this.shotTrail = new Map(); this.zips = []; this.mobHit = {}; this.cometY = {}; this.shake = 0; this.domeT = undefined; this.fx.dome.visible = false;
+    this.heroes.forEach(h => { h.b.shadow.visible = this.shadows; }); walkers.value.forEach(w => w.set(999, 999, 0)); this.free = this.held = null; this.focus.set(sim.heroes[me]?.x || 0, 0, sim.heroes[me]?.z || 0); this.chestA = sim.chests.map(() => 0); this.chestT = sim.chests.map(() => 9); this.gateA = sim.gates.map(() => 0); this.shotTrail = new Map(); this.zips = []; this.mobHit = {}; this.cometY = {}; this.shake = 0; this.domeT = undefined; this.fx.dome.visible = false;
   }
   snap() { const s = this.sim; this.heroes.forEach((v, i) => { const h = s.heroes[i]; v.px = h.x; v.pz = h.z; v.pyaw = h.yaw; }); }
   side(t) { return t === this.team ? 'A' : 'B'; } // whose is it, seen from my side
@@ -94,7 +95,7 @@ export class View {
       case 'swing': { const k = V.key, A = HEROES[k].atk, up = V.an.act && V.an.act.name === 'atk1', big = k !== 'flick'; fx.swing({ x: V.x, y: big ? 1.05 : .8, z: V.z, a: H.yaw, from: up ? -1.5 : 1.5, to: up ? 1.5 : -1.5, r0: A.melee * .45, r1: A.melee * 1.02, col, tilt: big ? .10 : .2, roll: up ? .16 : -.16, d: big ? .26 : .18 }); if (e.n) near(H.x, H.z, .10); break; }
       case 'hurt': { if (!V) break; V.flash = e.dot ? .35 : .85; if (!e.dot) { V.an.hit(e.amt > 120 ? 1.5 : .8); if (this.seen(H)) fx.puff({ x: e.x, y: 1.1, z: e.z, n: e.crit ? 7 : 4, col: [col, '#fff3d6'], v: 3.2, up: 3, size: .10, life: .45 }); } if (e.id === this.me && e.amt > 60) this.shake = Math.min(1, this.shake + .25); break; }
       case 'ko': V.an.play('death'); V.dieT = 0; fx.puff({ x: e.x, y: .9, z: e.z, n: 16, col: [col, '#fff3d6', '#ffd45c'], v: 4, up: 5, size: .16, life: .8 }); fx.decal({ type: 'burst', x: e.x, z: e.z, r: 1.4, r1: 2.3, col, d: .4, a: .8 }); near(e.x, e.z, .4); break;
-      case 'spawn': V.an.stop(); V.dieT = undefined; V.fade = 1; V.grow = .05; V.px = V.x = H.x; V.pz = V.z = H.z; fx.decal({ type: 'ring', x: H.x, z: H.z, r: .4, r1: 2, col, d: .6, w: .25 }); break;
+      case 'spawn': if (e.id === this.me) this.home(); V.an.stop(); V.dieT = undefined; V.fade = 1; V.grow = .05; V.px = V.x = H.x; V.pz = V.z = H.z; fx.decal({ type: 'ring', x: H.x, z: H.z, r: .4, r1: 2, col, d: .6, w: .25 }); break;
       case 'shoot': if (e.kind === 'shot') { const m = V.an.point('wpn', [0, .07, 1.2]); fx.puff({ x: m.x, y: m.y, z: m.z, n: 5, col: ['#ffe08a', '#ffa02e'], dir: H.yaw, cone: .7, v: 6, up: 1.5, size: .09, life: .25, g: 4 }); } if (e.kind === 'anchor') V.an.sc[V.an.id.wpn] = .001; if (e.kind === 'fire') { const m = V.an.point('lamp', [0, 0, -.25]); fx.puff({ x: m.x, y: m.y, z: m.z, n: 6, col: ['#ffd45c', '#ff8f2a'], dir: H.yaw, cone: .9, v: 4, up: 1.5, size: .11, life: .3, g: 2 }); } if (e.kind === 'cart') fx.puff({ x: V.x, y: .2, z: V.z, n: 6, col: '#d9b98a', dir: H.yaw + Math.PI, cone: 1.2, v: 3, up: 2, size: .14, life: .45 }); break;
       case 'shotend': if (e.kind === 'anchor') { V && (V.an.sc[V.an.id.wpn] = 1); } else if (e.kind === 'arrow') fx.puff({ x: e.x, y: 1.05, z: e.z, n: e.hit ? 5 : 3, col: ['#c8f4ff', '#7fd8f8'], v: 2.4, up: 2, size: .08, life: .35 }); else if (e.kind === 'shot') fx.puff({ x: e.x, y: 1.1, z: e.z, n: 4, col: ['#ffd98a', '#a9e07f'], v: 2.6, up: 2, size: .09, life: .3 }); else if (e.kind === 'ember' || e.kind === 'spore' || e.kind === 'bolt') fx.puff({ x: e.x, y: 1.05, z: e.z, n: e.hit ? 5 : 3, col: e.kind === 'spore' ? ['#d8ff8a', '#9be24f'] : ['#ffd45c', '#ff8f2a'], v: 2.4, up: 2, size: .09, life: .32 }); break;
       case 'clank': fx.puff({ x: e.x, y: .9, z: e.z, n: 5, col: ['#fff3c4', '#c7cede'], v: 3, up: 3, size: .08, life: .3 }); break;
@@ -221,9 +222,9 @@ export class View {
     for (const q of this.pil) { q.t += dt; if (q.t > 0) P.flame.put(q.x, 0, q.z, q.s * 9 + t * 4, q.s * Math.sin(Math.min(1, q.t / q.d) * Math.PI)); } this.pil = this.pil.filter(q => q.t < q.d);
     if (S.mode === 'siege') this.siege(dt, now, P, t, me);
     for (const k in P) P[k].end(); this.bub.end(); this.bars.end();
-    // camera
-    if (me) { const v = this.heroes[this.me], k = 1 - Math.exp(-(me.dash || me.pull ? 14 : 9) * dt); const tx = v.x, tz = v.z; if (Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
-    this.shake = Math.max(0, this.shake - dt * 2.6); const sh = this.shake ** 2 * .32, z = this.zoom * (this.cam.aspect < 1 ? 1.25 : 1), pi = .985, X = this.focus.x + Math.sin(t * 47) * sh, Z = this.focus.z + Math.sin(t * 41 + 2) * sh; this.cam.position.set(X, Math.sin(pi) * z, Z + Math.cos(pi) * z); this.cam.lookAt(X, .5, Z); this.cam.updateMatrixWorld(); fogU.uFogP.value.set(X, Z - 4, 27, 50);
+    // camera: over my hero, or where I dragged it
+    if (me) { const v = this.heroes[this.me], F = this.free, k = 1 - Math.exp(-(F ? 28 : me.dash || me.pull ? 14 : 9) * dt); const tx = F ? F.x : v.x, tz = F ? F.z : v.z; if (!F && Math.hypot(tx - this.focus.x, tz - this.focus.z) > 12) { this.focus.x = tx; this.focus.z = tz; } this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k; }
+    this.shake = Math.max(0, this.shake - dt * 2.6); const sh = this.shake ** 2 * .32, z = this.dist(), pi = PITCH, X = this.focus.x + Math.sin(t * 47) * sh, Z = this.focus.z + Math.sin(t * 41 + 2) * sh; this.cam.position.set(X, Math.sin(pi) * z, Z + Math.cos(pi) * z); this.cam.lookAt(X, .5, Z); this.cam.updateMatrixWorld(); fogU.uFogP.value.set(X, Z - 4, 27, 50);
     fx.frame(dt, now); this.r.render(this.scene, this.cam);
   }
   /** Soldiers, towers and the two Hearts. */
@@ -240,12 +241,23 @@ export class View {
   }
   // which of these is under the pointer? Bodies stand up, so measure to the line from feet to head
   under(px, py, L) {
-    let b = null, bs = 1; const A = {}, B = {}, unit = this.h / (this.zoom * (this.cam.aspect < 1 ? 1.25 : 1) * 2 * Math.tan(this.cam.fov * Math.PI / 360)); for (const f of L) {
+    let b = null, bs = 1; const A = {}, B = {}, unit = this.h / (this.dist() * 2 * Math.tan(this.cam.fov * Math.PI / 360)); for (const f of L) {
       const v = f.k === 'hero' ? this.heroes[f.id] : f; this.project(v.x, 0, v.z, A); this.project(v.x, f.y, v.z, B); const u = Math.hypot(B.x - A.x, B.y - A.y), dx = B.x - A.x, dy = B.y - A.y, k = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / (u * u || 1))), d = Math.hypot(px - A.x - dx * k, py - A.y - dy * k), w = unit * (f.r + (f.k === 'hero' ? .7 : f.k === 'tower' ? .15 : .3)) + 5, s = d / w - (f.k === 'hero' ? .35 : 0); if (d < w && s < bs) { bs = s; b = f; }
     } return b;
   }
   mark(x, z, foe) { this.fx.decal({ type: 'ring', x, z, r: foe ? 1.5 : .75, r1: foe ? .9 : .15, col: foe ? '#ff4a3d' : '#7dff8a', d: foe ? .28 : .38, w: .3 }); }
   // world -> screen, screen -> ground
-  project(x, y, z, o = {}) { _v.set(x, y, z).project(this.cam); o.x = (_v.x * .5 + .5) * this.w; o.y = (-.5 * _v.y + .5) * this.h; o.z = _v.z; return o; }
+  project(x, y, z, o = {}) { _v.set(x, y, z).applyMatrix4(this.cam.matrixWorldInverse); if (_v.z > -1) _v.z = -1; _v.applyMatrix4(this.cam.projectionMatrix); // what lies behind the camera ends up far below the screen, not mirrored onto it
+    o.x = (_v.x * .5 + .5) * this.w; o.y = (-.5 * _v.y + .5) * this.h; o.z = _v.z; return o; }
+  dist() { return this.zoom * (this.cam.aspect < 1 ? 1.25 : 1); }
+  /** Take hold of the ground under a point of the screen; drag() then keeps that spot under the pointer, as Dota's camera grip does. */
+  grab(px, py) { const p = this.ground(px, py); this.held = p; this.free = { x: this.focus.x, z: this.focus.z }; }
+  drag(px, py) {
+    const H = this.held, M = this.sim.M; if (!H) return; const p = this.ground(px, py), x = H.x - (p.x - this.cam.position.x), z = H.z - (p.z - this.cam.position.z) - Math.cos(PITCH) * this.dist();
+    const F = this.free; F.x = clamp(x, 3 - M.hw, M.hw - 3); F.z = clamp(z, 3 - M.hh, M.hh - 3); H.x += F.x - x; H.z += F.z - z; // at the edge the hand slips, so coming back works at once
+  }
+  drop() { this.held = null; }
+  /** Back over my hero. */
+  home() { this.free = this.held = null; }
   ground(px, py) { _v.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position); const k = (.9 - this.cam.position.y) / _v.y; return { x: this.cam.position.x + _v.x * k, z: this.cam.position.z + _v.z * k }; }
 }

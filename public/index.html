@@ -43,7 +43,7 @@
     <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
   </section>
   <nav id="picks" aria-label="Choose a hero"></nav>
-  <button id="howb" class="ghost">How to play</button>
+  <div id="tools"><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button id="howb" class="ghost">How to play</button></div>
 </main>
 
 <section id="join" class="veil" hidden>
@@ -67,23 +67,24 @@
     <div class="cols"><div><h3>Keys</h3><ul id="keys"></ul></div><div><h3>Treasure</h3><ul id="itemrow"></ul></div></div>
     <p>Stand in tall grass and nobody sees you until they are close. Angry gourds explode when hit. A lever shuts its gate for seven seconds. Wells lead to the well across the garden. The arrow keys and a game controller work too.</p>
     <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
-    <div class="set"><span>Extras</span><div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" aria-pressed="false">Full screen</button></div></div>
+    <div class="set"><span>Extras</span><div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div></div>
   </div>
 </section>
 
 <div id="hud">
   <div id="score"></div><div id="clock">5:00</div>
   <div id="side"><canvas id="mini" aria-label="Map"></canvas><div id="feed"></div></div>
-  <button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="fullg" class="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
   <div id="toast"><b></b><span></span></div>
   <div id="hint"></div>
+  <button id="recenter" hidden><kbd>C</kbd>Back to your hero</button>
   <div id="dead" hidden><span>Back in </span><b>4</b></div>
   <div id="buffs"></div>
   <div id="deck"><div id="me"><img id="face" alt=""><span id="lvl">1</span></div><div id="right"><div id="hp"><i id="hpfill"></i><span id="hptext"></span></div><div id="xp"><i id="xpfill"></i></div><div id="skills"></div></div></div>
   <div id="stick"><i id="knob"></i></div><button id="atk" aria-label="Attack"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6L16 28M38 6l-2 12M38 6L26 8M10 26l12 12M14 34l-7 7"/></svg></button><button id="useb">Use</button>
 </div>
 <div id="tip" role="tooltip" hidden></div>
-<div id="fps" hidden></div><div id="ping" hidden></div><div id="banner" role="status" hidden></div>
+<div id="meters"><div id="ping" hidden></div><div id="fps" hidden></div></div><div id="banner" role="status" hidden></div>
 <section id="pause"><h2 class="solo">Paused</h2><h2 class="live">Match goes on</h2><button id="resume" class="big">Keep playing</button><button id="quit" class="ghost"><span class="solo">Back to heroes</span><span class="live">Leave the room</span></button></section>
 <section id="end"><h2 id="endt"></h2><p id="ends"></p><div class="scroll"><table id="endl"></table></div><div class="row"><button id="again" class="big">Play again</button><button id="change" class="ghost">Change hero</button></div></section>
 <script type="module" id="boot" src="js/main.js"></script>
