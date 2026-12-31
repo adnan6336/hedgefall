@@ -63,6 +63,7 @@ export class RoomCore {
     const k = this.seats.findIndex((s) => s && s.c === c); if (k < 0 || typeof text !== 'string' || text.length > 1500 && !(text.length < 60000 && /^\{"t":"(sig|via)"/.test(text))) return; let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return; const s = this.seats[k];
     if (m.t === 'i') { if (this.sim && s.h !== null && Array.isArray(m.u) && Number.isInteger(m.n)) m.u.slice(0, 40).forEach((a, i) => { const n = m.n + i; if (n > (s.q.length ? s.q[s.q.length - 1].n : s.ack)) s.q.push({ n, u: readIn(a) }); }); return; }
     if (m.t === 'ping') return this.put(s, { t: 'pong', at: m.at }); if (m.t === 'quit') return this.quit(k);
+    if (m.t === 'lag') { s.ms = Number.isFinite(m.ms) ? Math.max(0, Math.min(9999, Math.round(m.ms))) : null; return; } // how long this player's line is, as he measures it
     if (m.t === 'say') return this.say(k, m); if (m.t === 'drill') { if (this.drill && this.sim && s.h !== null) this.tell(s, m.c, m.v); return; }
     if (m.t === 'sig') { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'sig', from: k, d: m.d }); return; } // two browsers getting to know each other
     if (m.t === 'via') { const h = this.away; if (h === null || typeof m.d !== 'string') return; if (k === h) { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'via', from: k, d: m.d }); } else if (this.seats[h]) this.put(this.seats[h], { t: 'via', from: k, d: m.d }); return; } // no direct line: pass it on
@@ -104,8 +105,8 @@ export class RoomCore {
     const now = Date.now(); this.acc = Math.min(.4, this.acc + (now - this.last) / 1000); this.last = now; const S = this.sim, by = new Map(this.people.filter((s) => s.h !== null).map((s) => [s.h, s]));
     while (this.acc >= TICK) {
       this.acc -= TICK; const D = this.drill; if (D) D.tick(TICK); const u = S.heroes.map((h) => { const s = by.get(h.id); if (!s) return D ? D.foe(h) ? D.think(h, TICK) : {} : this.bots.think(h, TICK); const m = this.hands(s); if (D && D.heard(h, m)) this.all({ t: 'drill', s: D.s }); return D ? s.ord.read(h, m, TICK) : s.starve > AWAY * 60 ? this.bots.think(h, TICK) : s.ord.read(h, m, TICK); });
-      for (const e of S.step(TICK, u)) this.evs.push(e); if (S.over) this.after += TICK; if (++this.n % SNAP === 0) this.send();
-      if (this.after > 4) { const stats = S.heroes.map((h) => [h.kills, h.deaths, Math.round(h.dealt), h.lvl, Math.round(h.healed)]); this.all({ t: 'end', rank: S.rank, win: S.win, stats }); this.stop(); this.changed(); return; }
+      for (const e of S.step(TICK, u)) this.evs.push(e); if (S.over) this.after += TICK; if (++this.n % SNAP === 0) this.send(); if (this.n % 60 === 1) this.all({ t: 'st', s: S.heroes.map((h) => { const s = by.get(h.id); return [Math.round(h.dealt), Math.round(h.healed), h.assists, h.creeps, !s ? null : s.c ? s.ms ?? null : -1]; }) });
+      if (this.after > 4) { const stats = S.heroes.map((h) => [h.kills, h.deaths, Math.round(h.dealt), h.lvl, Math.round(h.healed), h.assists, h.creeps]); this.all({ t: 'end', rank: S.rank, win: S.win, stats }); this.stop(); this.changed(); return; }
     }
   }
   send() { const t = this.pack.common(this.evs); this.evs = []; for (const s of this.people) if (s.c && s.h !== null) this.put(s, `${t},"a":${s.ack + s.debt},"my":${JSON.stringify(meOut(this.sim.heroes[s.h], s.ord))}}`); }

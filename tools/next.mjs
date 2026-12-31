@@ -1,0 +1,29 @@
+// Auto attack: one click on somebody, and the hero goes on to the next one close by until a click on the ground stops him.
+// And the numbers behind the scoreboard. node tools/next.mjs
+import { HEROES } from '../public/js/sim.js'; import { Orders } from '../public/js/orders.js'; import { SIEGE } from '../public/js/rules.js'; import { field } from './hits.mjs';
+const DT = 1 / 60, K = Object.keys(HEROES); let bad = 0, n = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('FAIL', t); } else if (process.env.V) console.log('ok  ', t); };
+const mind = S => new Orders(S, 0, (h, x, z) => S.B.route(h, x, z)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const run = (S, O, s, cmd, on = () => {}) => { const h = S.heroes[0]; for (let i = 0; i < s * 60; i++) for (const e of S.step(DT, [O.read(h, i || !cmd ? {} : { cmd }, DT), {}, {}, {}, {}])) on(e, i); };
+const mob = (id, x, z) => ({ id, kind: 'grub', x, z, hx: x, hz: z, hp: 50, max: 50, alive: true, t: 0, vx: 0, vz: 0, r: .45, slow: 1, slowT: 0, hop: 0, yaw: 0, cd: 9, hurt: 0 });
+const open = (key, mode = 'team', foe = 'tatters') => { const S = field([key, foe], { mode }), [h, f] = S.heroes; h.max = h.hp = 1e6; h.b = { ...h.b, hp: 1e6 }; f.guard = 0; f.x = 30; f.z = 20; S.towers.forEach(t => { t.x = 80; t.z = 80; }); S.troops = []; S.waveT = 1e9; return { S, h, f, O: mind(S) }; };
+const soldiers = (S, L) => { S.waveT = 0; S.step(DT, [{}, {}, {}, {}, {}]); S.waveT = 1e9; const all = S.troops.filter(q => !q.bow), out = []; for (const [team, x, z, hp] of L) { const t = all.find(q => q.team === team && !out.includes(q)); Object.assign(t, { x, z, hp, max: hp, dmg: 0 }); out.push(t); } S.troops = out; S.heroes.forEach((h, i) => { if (!i) { h.x = h.z = 0; } }); return out; };
+for (const key of K) {
+  // three creeps in a row, each close to the one before, the last one far from where he began
+  { const { S, h, O } = open(key); S.mobs = [mob(0, 5, 0), mob(1, 10, 1), mob(2, 15, 0)]; run(S, O, 14, ['a', 'mob', 0, 4]); ok(S.mobs.every(m => !m.alive), `${key}: one click, all three creeps fall (${S.mobs.filter(m => !m.alive).length})`); ok(h.creeps === 3, `${key}: ${h.creeps} creeps counted`); ok(!O.foe && O.goal?.next && far(h, O.goal) <= S.reach(h) + .6 && Math.hypot(h.vx, h.vz) < .1, `${key}: then he waits there`);
+    S.mobs = [mob(0, h.x + 3, h.z)]; run(S, O, .2); ok(O.foe?.k === 'mob', `${key}: and takes on the next one who comes close`); }
+  { const { S, h, O } = open(key); S.mobs = [mob(0, 5, 0), mob(1, 9, 1)]; run(S, O, 5, ['a', 'mob', 0, 0]); ok(!S.mobs[0].alive && S.mobs[1].alive && !O.goal, `${key}: switched off, he stops after the first`); }
+  { const { S, h, O } = open(key); S.mobs = [mob(0, 5, 0), mob(1, 8, 1)]; S.mobs[1].hp = 1e5; run(S, O, 5, ['a', 'mob', 0, 4]); const was = O.foe?.id; run(S, O, 1.5, ['w', h.x - 6, h.z]); const hp = S.mobs[1].hp; run(S, O, 2); ok(was === 1 && !O.foe && !O.goal && S.mobs[1].hp === hp, `${key}: a click on the ground stops him`); }
+  { const { S, h, O } = open(key); S.mobs = [mob(0, 5, 0), mob(1, 5 + 13 + S.reach(h), 0)]; run(S, O, 6, ['a', 'mob', 0, 4]); ok(S.mobs[1].alive && !O.foe && h.x < 7, `${key}: he does not run off to somebody far away`); }
+  // a creep, then an enemy hero who stands near: he comes first
+  { const { S, h, f, O } = open(key); S.mobs = [mob(0, 4, 0), mob(1, 5, 3)]; f.x = 7; f.z = -2; f.hp = f.max = 1e5; run(S, O, 4, ['a', 'mob', 0, 4]); ok(O.foe?.k === 'hero' && f.hp < 1e5, `${key}: an enemy hero close by comes before the next creep`); }
+}
+for (const key of ['tatters', 'neva', 'rollo', 'saffi']) for (const cover of [1, 0]) { // soldiers, then the tower behind them: only with soldiers of my own in its ring
+  const { S, h, O } = open(key, 'siege'), t = S.towers.find(t => t.team !== h.team && t.tier === 0), me = h.team; t.x = 11; t.z = 0; const L = soldiers(S, [[1 - me, 4, 0, 50], [me, 6, 5, 1e6]]); if (!cover) S.troops = [L[0]]; const hp = t.hp; let ring = 0; for (let i = 0; i < 60 * 8; i++) { if (cover) { L[1].x = 6; L[1].z = 5; L[1].hp = 1e6; } S.step(DT, [O.read(h, i ? {} : { cmd: ['a', 'troop', L[0].id, 4] }, DT), {}, {}, {}, {}]); if (S.ringed(t, h)) ring++; }
+  ok(L[0].hp <= 0, `${key}: the soldier falls`); if (cover) ok(t.hp < hp, `${key}: then the tower, while soldiers of his side stand there`); else ok(t.hp === hp, `${key}: alone he does not walk up to the tower by himself`);
+}
+{ const { S, O } = open('neva'); S.mobs = [mob(0, 5, 0), mob(1, 9, 1)]; run(S, O, 2.5, ['a', 'mob', 0, 4]); const a = JSON.parse(JSON.stringify(O.out())), P = mind(S); P.take(a); ok(JSON.stringify(P.out()) === JSON.stringify(a) && P.goal?.next, 'the order travels to the room and back'); run(S, P, .2); P.read(S.heroes[0], { mx: 1 }, DT); ok(!P.goal, 'walking by hand ends it'); }
+{ const { S, h, O } = open('saffi'); S.pots = [{ id: 0, x: 3, z: 0, alive: true, t: 0, r: .5 }]; S.mobs = [mob(0, 5, 2)]; run(S, O, 3, ['a', 'pot', 0, 4]); ok(!S.pots[0].alive && S.mobs[0].alive && !O.goal, 'breaking a pot starts nothing'); }
+// the numbers: who struck the last blow, and who had a part in it
+{ const S = field(['neva', 'tatters', 'wick', 'morel'], { mode: 'ffa' }), [a, b, c, d] = S.heroes; for (const q of S.heroes) q.guard = 0; S.hurt(b, 50, a); S.hurt(b, 40, c); S.hurt(b, 9999, a); ok(a.kills === 1 && c.assists === 1 && a.assists === 0 && d.assists === 0, 'who hurt him shortly before has a part in it'); b.dead = 0; b.hp = b.max; b.guard = 0; S.hurt(b, 9999, d); ok(d.kills === 1 && c.assists === 1 && a.assists === 0, 'an old wound does not count for the next life'); }
+{ const S = field(['neva', 'tatters', 'wick'], { mode: 'ffa' }), [a, b, c] = S.heroes; for (const q of S.heroes) q.guard = 0; S.hurt(b, 50, c); for (let i = 0; i < 60 * 9; i++) S.step(DT, []); S.hurt(b, 9999, a); ok(c.assists === 0, 'nor one from long ago'); }
+console.log(bad ? `${bad} of ${n} failed` : `all ${n} auto attack and score checks hold`); process.exit(bad ? 1 : 0);

@@ -30,7 +30,7 @@ export class Sim {
   ev(t, o) { this.events.push({ t, ...o }); }
   _hero(h, i) {
     const b = HEROES[h.key]; return { id: i, key: h.key, name: h.name, bot: h.bot, skill: h.skill ?? .6, team: this.team ? h.team | 0 : i, b, r: b.r, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, max: b.hp, hp: b.hp, lvl: 1, xp: 0, kills: 0, deaths: 0, streak: 0, dead: 0, cd: { atk: 0, q: 0, e: 0, r: 0 }, act: null, buf: null, item: null,
-      stun: 0, root: 0, slow: 0, slowT: 0, invis: 0, amb: 0, reveal: 0, shield: 0, shieldT: 0, haste: 0, giant: 0, winter: 0, guard: 2, untouch: 0, bub: 0, sleep: 0, fury: 0, phase: 0, shell: 0, soak: 0, spin: 0, canopy: 0, burnT: 0, burn: 0, burnBy: -1, burnK: 0, aggr: 0, froz: false, dash: null, pull: null, run: null, quiet: 9, hist: [], by: null, byT: 0, combo: 0, dealt: 0, healed: 0, opening: null, ai: {} };
+      stun: 0, root: 0, slow: 0, slowT: 0, invis: 0, amb: 0, reveal: 0, shield: 0, shieldT: 0, haste: 0, giant: 0, winter: 0, guard: 2, untouch: 0, bub: 0, sleep: 0, fury: 0, phase: 0, shell: 0, soak: 0, spin: 0, canopy: 0, burnT: 0, burn: 0, burnBy: -1, burnK: 0, aggr: 0, froz: false, dash: null, pull: null, run: null, quiet: 9, hist: [], by: null, byT: 0, combo: 0, dealt: 0, healed: 0, assists: 0, creeps: 0, foes: {}, opening: null, ai: {} };
   }
   _mob(k, i) { return { id: i, hx: k.x, hz: k.z, x: k.x, z: k.z, tx: k.x, tz: k.z, yaw: 0, hp: 120, max: 120, r: .42, alive: true, t: 0, wait: 1, hop: 0, cd: 0, mad: null, slow: 0, slowT: 0, stun: 0 }; }
   _place(h, s, k = 0) { const a = k * 2.4 + .6, d = k ? .7 + k * .28 : 0; h.x = s.x + sin(a) * d + (this._r() - .5) * .5; h.z = s.z + cos(a) * d + (this._r() - .5) * .5; this.push(h, h.r); h.yaw = atan2(-h.x, -h.z); h.vx = h.vz = 0; }
@@ -127,7 +127,7 @@ export class Sim {
     if (src && !o.flat) amt *= this.power(src); if (h.bub > 0) amt *= 1 - SKILLS.fathom.e.cut; if (h.canopy > 0) amt *= 1 - SKILLS.morel.r.cut; if (h.giant > 0) amt *= 1 - ITEM.giant.cut;
     if (h.shell > 0) { const a = amt * SKILLS.rollo.e.cut; h.soak += a; amt -= a; } amt = round(amt); if (h.sleep > 0 && !o.lull) { h.sleep = 0; this.ev('wake', { id: h.id }); }
     if (h.shield > 0) { const a = min(h.shield, amt); h.shield -= a; amt -= a; if (h.shield <= 0) { h.shieldT = 0; this.ev('barkoff', { id: h.id }); } }
-    h.hp -= amt; h.quiet = 0; h.hist.push([this.t, amt]); if (src && src !== h) { h.by = src.id; h.byT = 8; src.dealt += amt; src.aggr = 2; if (src.quiet > 1) src.quiet = 1; } h.opening = null;
+    h.hp -= amt; h.quiet = 0; h.hist.push([this.t, amt]); if (src && src !== h) { h.by = src.id; h.byT = 8; src.dealt += amt; h.foes[src.id] = this.t; src.aggr = 2; if (src.quiet > 1) src.quiet = 1; } h.opening = null;
     this.ev('hurt', { id: h.id, amt, src: src ? src.id : -1, dot: !!o.dot, crit: !!o.crit, x: h.x, z: h.z }); if (h.hp <= 0) this.kill(h); return amt;
   }
   kill(h) {
@@ -135,8 +135,8 @@ export class Sim {
     h.dead = this.team ? this.last ? 9999 : this.rule.back + this.rule.backLvl * (h.lvl - 1) : 3.6 + h.lvl * .3; this.zones = this.zones.filter(z => !(z.follow && z.owner === h.id));
     this.shots = this.shots.filter(s => !(s.owner === h.id && s.kind === 'anchor')); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) { o.pull = null; o.stun = min(o.stun, .1); }
     this.ev('ko', { id: h.id, by: k ? k.id : -1, x: h.x, z: h.z, back: h.dead }); if (h.item) { this.drop(h.x, h.z, h.item); h.item = null; }
-    if (k && k !== h) { this.gain(k, XP.hero + h.lvl); k.kills++; k.streak++; if (k.streak > 1) this.ev('streak', { id: k.id, n: k.streak }); if (!this.team && k.kills >= this.goal) this.finish(); }
-    if (this.mode === 'team' && !this.over && this.heroes.every(o => o.team !== h.team || o.dead > 0)) { const w = 1 - h.team; this.wipes[w]++; if (this.last || this.wipes[w] >= this.need) this.finish(w); else { this.ev('wipe', { win: w, n: this.wipes[w] }); for (const o of this.heroes) if (o.team === h.team) o.dead = 4; } }
+    if (k && k !== h) { this.gain(k, XP.hero + h.lvl); k.kills++; k.streak++; for (const i in h.foes) if (+i !== k.id && this.t - h.foes[i] < 8) this.heroes[i].assists++; if (k.streak > 1) this.ev('streak', { id: k.id, n: k.streak }); if (!this.team && k.kills >= this.goal) this.finish(); }
+    h.foes = {}; if (this.mode === 'team' && !this.over && this.heroes.every(o => o.team !== h.team || o.dead > 0)) { const w = 1 - h.team; this.wipes[w]++; if (this.last || this.wipes[w] >= this.need) this.finish(w); else { this.ev('wipe', { win: w, n: this.wipes[w] }); for (const o of this.heroes) if (o.team === h.team) o.dead = 4; } }
   }
   score(t) { return this.heroes.reduce((s, h) => s + (h.team === t ? h.kills : 0), 0); }
   finish(win) {
@@ -173,7 +173,7 @@ export class Sim {
   hurtMob(m, dmg, src) {
     dmg = round(dmg * (src ? this.power(src) : 1)); m.hp -= dmg; if (m.gold) { m.slow = .6; m.slowT = .7; } // a blow makes the golden sprout stumble
     m.mad = src ? src.id : null; m.madT = 5; this.ev('mobhurt', { i: m.id, gold: !!m.gold, amt: dmg, x: m.x, z: m.z });
-    if (m.hp <= 0) { m.alive = false; m.t = 15; this.ev('mobdie', { i: m.id, gold: !!m.gold, x: m.x, z: m.z, by: src ? src.id : -1 }); if (src) this.gain(src, m.gold ? XP.gold : XP.mob); if (m.gold) { this.drop(m.x, m.z, RARE[this._r() * RARE.length | 0]); this.gold = null; this.goldT = 30; } }
+    if (m.hp <= 0) { m.alive = false; m.t = 15; this.ev('mobdie', { i: m.id, gold: !!m.gold, x: m.x, z: m.z, by: src ? src.id : -1 }); if (src) { src.creeps++; this.gain(src, m.gold ? XP.gold : XP.mob); } if (m.gold) { this.drop(m.x, m.z, RARE[this._r() * RARE.length | 0]); this.gold = null; this.goldT = 30; } }
   }
   /** Damage over time to everything small in a circle: sprouts and soldiers. */
   scorch(x, z, r, dmg, src) { for (const m of this.allMobs()) if (m.alive && hypot(m.x - x, m.z - z) < r) this.hurtMob(m, dmg * 1.4, src); for (const t of this.troops) if (t.hp > 0 && t.team !== src.team && hypot(t.x - x, t.z - z) < r) this.hurtTroop(t, dmg * 1.3 * this.power(src), src); }
@@ -477,7 +477,7 @@ export class Sim {
   // ---------- soldiers, towers and the two Hearts
   open(t) { return t.tier === 0 || (t.tier === 1 ? !this.towers.some(q => q.alive && q.team === t.team && q.tier === 0 && q.lane === t.lane) : this.towers.some(q => !q.alive && q.team === t.team && q.tier === 1)); }
   hurtTroop(t, dmg, src) {
-    if (t.hp <= 0) return; dmg = round(dmg); t.hp -= dmg; if (src) this.ev('trhurt', { i: t.id, amt: dmg, x: t.x, z: t.z, src: src.id }); if (t.hp > 0) return; this.ev('trdie', { i: t.id, x: t.x, z: t.z, by: src ? src.id : -1 }); for (const h of this.heroes) { const n = (h === src ? XP.soldier : 0) + (h.team !== t.team && h.dead <= 0 && dist(h, t) < SIEGE.near ? XP.near : 0); if (n) this.gain(h, n); }
+    if (t.hp <= 0) return; dmg = round(dmg); t.hp -= dmg; if (src) this.ev('trhurt', { i: t.id, amt: dmg, x: t.x, z: t.z, src: src.id }); if (t.hp > 0) return; this.ev('trdie', { i: t.id, x: t.x, z: t.z, by: src ? src.id : -1 }); if (src) src.creeps++; for (const h of this.heroes) { const n = (h === src ? XP.soldier : 0) + (h.team !== t.team && h.dead <= 0 && dist(h, t) < SIEGE.near ? XP.near : 0); if (n) this.gain(h, n); }
   }
   /** Does this tower strike as far as o? */
   ringed(t, o) { return dist(o, t) < SIEGE.range + o.r; }

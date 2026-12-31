@@ -14,21 +14,21 @@ export class Orders {
   constructor(sim, me, route) { this.S = sim; this.me = me; this.route = route; this.foe = null; this.goal = null; this.spell = null; this.lost = 0; this.stuck = 0; this.last = null; this.look = 0; this.at = { x: 0, z: 0 }; this.slow = 0; }
 
   // ---------- giving orders
-  /** t: { k, id }. stay: fight from where I stand, do not chase. guard: afterwards, guard the place. */
-  attack(t, stay = false, guard = false) { this.spell = null; if (!this.foe || this.foe.k !== t.k || this.foe.id !== t.id) { this.lost = 0; this.last = null; } this.foe = { k: t.k, id: t.id, stay, guard: guard && KEEN[t.k] !== undefined }; this.goal = null; }
+  /** t: { k, id }. stay: fight from where I stand, do not chase. guard: afterwards, guard the place. next: afterwards, go on to whoever is close by. */
+  attack(t, stay = false, guard = false, next = false) { this.spell = null; if (!this.foe || this.foe.k !== t.k || this.foe.id !== t.id) { this.lost = 0; this.last = null; } this.foe = { k: t.k, id: t.id, stay, guard: guard && KEEN[t.k] !== undefined, next: next && KEEN[t.k] !== undefined }; this.goal = null; }
   walk(x, z) { this.foe = this.spell = null; this.goal = { x, z }; this.fresh(); }
   charge(x, z) { this.foe = this.spell = null; this.goal = { x, z, atk: true, done: false }; this.look = 0; this.fresh(); }
   clear() { this.foe = this.goal = this.spell = null; }
   fresh() { this.stuck = this.slow = 0; this.near = 1e9; }
-  /** One order as it travels: ['a', kind, id, 1 stay | 2 guard] attack, ['w', x, z] walk, ['c', x, z] charge, ['x'] stop. */
-  give(c) { if (!Array.isArray(c)) return; const n = v => Number.isFinite(v) ? Math.max(-120, Math.min(120, v)) : 0; if (c[0] === 'a') { const t = target({ k: c[1], id: c[2] }); if (t) this.attack(t, !!(c[3] & 1), !!(c[3] & 2)); } else if (c[0] === 'w') this.walk(n(c[1]), n(c[2])); else if (c[0] === 'c') this.charge(n(c[1]), n(c[2])); else if (c[0] === 'x') this.clear(); }
+  /** One order as it travels: ['a', kind, id, 1 stay | 2 guard | 4 next] attack, ['w', x, z] walk, ['c', x, z] charge, ['x'] stop. */
+  give(c) { if (!Array.isArray(c)) return; const n = v => Number.isFinite(v) ? Math.max(-120, Math.min(120, v)) : 0; if (c[0] === 'a') { const t = target({ k: c[1], id: c[2] }); if (t) this.attack(t, !!(c[3] & 1), !!(c[3] & 2), !!(c[3] & 4)); } else if (c[0] === 'w') this.walk(n(c[1]), n(c[2])); else if (c[0] === 'c') this.charge(n(c[1]), n(c[2])); else if (c[0] === 'x') this.clear(); }
   /** The nearest spot a hero can stand on: somebody pointing at the small map does not aim at the tile. */
   spot(x, z) { const S = this.S; for (let r = 0; r < 5; r += .5) for (let a = 0; a < 6.28; a += r ? .5 : 7) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (S.free(X, Z, .55)) return { x: X, z: Z }; } return { x, z }; }
   // what stands right now, to be sent and taken over
-  out() { const f = this.foe, g = this.goal, p = this.spell, c = v => Math.round(v * 100); return [f ? [f.k, f.id, (f.stay ? 1 : 0) | (f.auto ? 2 : 0) | (f.held ? 4 : 0) | (f.guard ? 8 : 0)] : 0, g ? [c(g.x), c(g.z), (g.atk ? 1 : 0) | (g.done ? 2 : 0) | (g.post ? 4 : 0)] : 0, p ? [p.k, p.tg.k, p.tg.id] : 0]; }
+  out() { const f = this.foe, g = this.goal, p = this.spell, c = v => Math.round(v * 100); return [f ? [f.k, f.id, (f.stay ? 1 : 0) | (f.auto ? 2 : 0) | (f.held ? 4 : 0) | (f.guard ? 8 : 0) | (f.next ? 16 : 0)] : 0, g ? [c(g.x), c(g.z), (g.atk ? 1 : 0) | (g.done ? 2 : 0) | (g.post ? 4 : 0) | (g.next ? 8 : 0)] : 0, p ? [p.k, p.tg.k, p.tg.id] : 0]; }
   take(a) {
-    const [f, g, p] = a; if (!f) this.foe = null; else { if (!this.foe || this.foe.k !== f[0] || this.foe.id !== f[1]) { this.lost = 0; this.last = null; } this.foe = { k: f[0], id: f[1], stay: !!(f[2] & 1), auto: !!(f[2] & 2), held: !!(f[2] & 4), guard: !!(f[2] & 8) }; }
-    if (!g) this.goal = null; else { const x = g[0] / 100, z = g[1] / 100; if (!this.goal || Math.hypot(this.goal.x - x, this.goal.z - z) > .02) this.fresh(); this.goal = { x, z, atk: !!(g[2] & 1), done: !!(g[2] & 2), post: !!(g[2] & 4) }; } this.spell = p ? { k: p[0], tg: { k: p[1], id: p[2] } } : null;
+    const [f, g, p] = a; if (!f) { if (this.foe) this.skip(this.foe); this.foe = null; } else { if (!this.foe || this.foe.k !== f[0] || this.foe.id !== f[1]) { this.lost = 0; this.last = null; } this.foe = { k: f[0], id: f[1], stay: !!(f[2] & 1), auto: !!(f[2] & 2), held: !!(f[2] & 4), guard: !!(f[2] & 8), next: !!(f[2] & 16) }; }
+    if (!g) this.goal = null; else { const x = g[0] / 100, z = g[1] / 100; if (!this.goal || Math.hypot(this.goal.x - x, this.goal.z - z) > .02) this.fresh(); this.goal = { x, z, atk: !!(g[2] & 1), done: !!(g[2] & 2), post: !!(g[2] & 4), next: !!(g[2] & 8) }; } this.spell = p ? { k: p[0], tg: { k: p[1], id: p[2] } } : null;
   }
 
   // ---------- carrying them out
@@ -52,25 +52,33 @@ export class Orders {
   /** On a charge or on guard: whom to fight next, or null. On guard it is whoever is inside the region or within reach. Only what he can walk up to in a straight line, so nobody lures him round a hedge. */
   scan(h, foes) {
     const G = this.goal, reach = this.S.reach(h), R = Math.max(reach + 1.5, 7.5); let b = null, bs = 1e9;
-    for (const f of foes) { const w = KEEN[f.k]; if (w === undefined || f.k === 'tower' && f.w > 9) continue; const d = Math.hypot(f.x - h.x, f.z - h.z) - (f.r || .5); if (d + w >= bs || (G.done ? d > this.S.reach(h, f, f.k) && Math.hypot(f.x - G.x, f.z - G.z) - (f.r || .5) > GUARD.r : d > (f.k === 'mob' ? 4.5 : R)) || !this.S.los(h.x, h.z, f.x, f.z)) continue; bs = d + w; b = f; b.d = d; }
+    for (const f of foes) { const w = KEEN[f.k]; if (w === undefined || this.gone && f.k !== 'hero' && f.k === this.gone.k && f.id === this.gone.id || f.k === 'tower' && (f.w > 9 || G.done && !this.cover(h, f))) continue; const d = Math.hypot(f.x - h.x, f.z - h.z) - (f.r || .5); if (d + w >= bs || (G.done ? d > this.S.reach(h, f, f.k) && Math.hypot(f.x - G.x, f.z - G.z) - (f.r || .5) > (G.next ? GUARD.next : GUARD.r) : d > (f.k === 'mob' ? 4.5 : R)) || !this.S.los(h.x, h.z, f.x, f.z)) continue; bs = d + w; b = f; b.d = d; }
     return b;
   }
+  /** Nobody walks up to a tower by himself unless soldiers of his side stand in its ring, because it strikes them first. */
+  cover(h, f) { const S = this.S, t = S.find(f); return !!t && (S.gap(h, t, 'tower') <= S.reach(h, t, 'tower') || S.troops.some(q => q.team === h.team && q.hp > 0 && S.ringed(t, q))); }
   /** What the hero does this moment. steer: the player is moving by hand. */
   step(h, dt, steer) {
-    const S = this.S; h.ai.pt = (h.ai.pt || 0) - dt; // lets the path be worked out again as we go
+    const S = this.S; h.ai.pt = (h.ai.pt || 0) - dt; if (this.gone && (this.gone.t -= dt) <= 0) this.gone = null; // lets the path be worked out again as we go
     if (h.dead > 0) { this.clear(); return null; } if (steer) { this.goal = null; if (this.foe?.auto) this.foe = null; }
     const G = this.goal; if (G?.atk && (this.look -= dt) <= 0) { this.look = .15; const b = this.scan(h, S.foesOf(h)), F = this.foe, o = S.find(F), R = S.reach(h), far = o && S.gap(h, o, F.k) > S.reach(h, o, F.k); if (b && (!o || b.k === 'hero' && F.k !== 'hero' || far && b.d < R)) { this.foe = { k: b.k, id: b.id, auto: true }; this.lost = 0; this.last = null; } }
     if (this.foe) { const u = this.fight(h, dt, steer); if (u) { this.fresh(); return u; } }
     return this.goal ? this.head(h, dt) : null;
   }
-  /** The target of an attack click is gone: guard the place where it was. dead: it fell there; else it slipped away, so go and look first. */
-  after(h, dead) { const F = this.foe, p = this.last || h; this.foe = null; if (F.guard) { this.goal = { x: p.x, z: p.z, atk: true, done: dead, post: true }; this.look = 0; this.fresh(); } return null; }
+  /** My own screen learns a moment late who has fallen: do not start on him again. */
+  skip(f) { this.gone = { k: f.k, id: f.id, t: .5 }; }
+  /** The target of an attack click is gone: guard the place where it was. dead: it fell there; else it slipped away, so go and look first.
+   *  With auto attack the place moves along with every one that falls, so he works his way from one to the next. */
+  after(h, dead) {
+    const F = this.foe, G = this.goal, p = this.last || h; this.foe = null; if (dead) this.skip(F); if (F.guard || F.next) { this.goal = { x: p.x, z: p.z, atk: true, done: dead, post: true, next: !!F.next }; this.look = 0; this.fresh(); }
+    else if (G?.next && dead) { G.x = p.x; G.z = p.z; this.look = 0; this.fresh(); } return null;
+  }
   fight(h, dt, steer) {
     const S = this.S, G = this.goal, F = this.foe, o = S.find(F); if (!o) return this.after(h, true);
     const hero = F.k === 'hero', seen = S.may(h, o, F.k) && (!hero || S.sees(h, o)); if (seen) { this.lost = 0; const p = S.where(o); this.last = { x: p.x, z: p.z }; } else if ((this.lost += dt) > .7 || !this.last) return this.after(h, !S.may(h, o, F.k)); // somebody under the ground is still there, only out of reach
     const { x, z } = this.last, d = Math.hypot(x - h.x, z - h.z) - S.size(o, F.k), reach = S.reach(h, o, F.k), hold = h.b.atk.melee ? reach - .3 : reach * .94, clear = S.los(h.x, h.z, x, z);
     if ((steer || F.stay) && d > reach + (F.stay ? 3 : 7)) { this.foe = null; return null; } // walked away from it
-    if (F.auto && (d > Math.max(reach, 7.5) + 4 || G?.done && d > reach && Math.hypot(x - G.x, z - G.z) > GUARD.r + GUARD.leash)) { this.foe = null; return null; } // not worth leaving my way for
+    if (F.auto && (d > Math.max(reach, 7.5) + 4 || G?.done && d > reach && Math.hypot(x - G.x, z - G.z) > (G.next ? GUARD.next : GUARD.r) + GUARD.leash)) { this.foe = null; return null; } // not worth leaving my way for
     const u = { look: seen && clear && d < reach + 2.5 ? { x, z } : null, atk: seen ? { k: F.k, id: F.id } : null, mx: 0, mz: 0 }; // whether it is in range is for the rules to say
     if (!steer && !F.stay && !(clear && d <= hold)) this.go(h, x, z, u); return u;
   }

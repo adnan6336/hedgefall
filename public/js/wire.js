@@ -1,7 +1,7 @@
 // What travels between a player and the room. Both ends use this file, so they always agree.
 // Raise VER when rules or messages change: old open tabs are then told to reload.
 import { target } from './orders.js';
-export const VER = '8', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
+export const VER = '9', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
 const R = Math.round, C = v => R(v * 100), M = v => R(v * 1000);
 export { EDGES } from './carry.js';
 

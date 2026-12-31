@@ -80,6 +80,8 @@
         <div class="set"><span>Arrow keys</span><div class="seg" id="arrowk"><button data-v="walk">Walk</button><button data-v="view">Move the view</button></div></div>
         <div class="set"><span>Skills</span><div class="seg" id="castm"><button data-v="hold">Hold to see</button><button data-v="now">At once</button><button data-v="click">Then click</button></div></div>
         <p id="castt" class="note"></p>
+        <div class="set"><span>Auto attack</span><div class="seg" id="autom"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+        <p id="autot" class="note"></p>
         <h3>View</h3>
         <div class="set"><span>Your hero</span><div class="seg" id="followm"><button data-v="yes">View follows him</button><button data-v="no">View stays put</button></div></div>
         <p id="followt" class="note"></p>
@@ -109,6 +111,7 @@
   <button id="gearg" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="1.900"/><path stroke-width="4" d="M12 2.600v1.600M12 19.800v1.600M2.600 12h1.600M19.800 12h1.600M5.400 5.400l1.100 1.100M17.500 17.500l1.100 1.100M18.600 5.400l-1.100 1.100M6.500 17.500l-1.100 1.100"/></svg></button>
   <button id="chatbtn" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4zM8.500 9h7M8.500 12.200h4"/></svg></button>
   <div id="toast"><b></b><span></span></div>
+  <div id="board" hidden></div>
   <div id="hint"><button id="hintx" aria-label="Close these instructions">×</button><ul id="hintl"></ul></div>
   <div id="chat"><ul id="chatlog" aria-live="polite"></ul><form id="chatf" hidden><button type="button" id="chatto">All</button><input id="chatin" maxlength="160" autocomplete="off" aria-label="Chat"></form></div>
   <div id="drout" hidden></div><aside id="drill" hidden></aside>

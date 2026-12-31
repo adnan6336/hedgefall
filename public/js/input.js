@@ -4,10 +4,10 @@ import { SKILLS, ITEM, AIM } from './rules.js';
 import { EDGES } from './carry.js';
 import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
-export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack and guard a place', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', chat: 'Chat' };
+export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack and guard a place', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', board: 'Stats of all players', chat: 'Chat' };
 export const PRESETS = {
-  arrows: { q: 'KeyQ', e: 'KeyW', r: 'KeyE', item: 'KeyR', aim: 'KeyA', hit: 'KeyJ', stop: 'KeyS', use: 'KeyG', home: 'Space', up: '', left: '', down: '', right: '', map: 'KeyM', chat: 'Enter' },
-  wasd: { q: 'KeyQ', e: 'KeyE', r: 'KeyR', item: 'KeyF', aim: 'KeyX', hit: 'KeyJ', stop: 'KeyC', use: 'KeyG', home: 'Space', up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', map: 'KeyM', chat: 'Enter' },
+  arrows: { q: 'KeyQ', e: 'KeyW', r: 'KeyE', item: 'KeyR', aim: 'KeyA', hit: 'KeyJ', stop: 'KeyS', use: 'KeyG', home: 'Space', up: '', left: '', down: '', right: '', map: 'KeyM', board: 'Tab', chat: 'Enter' },
+  wasd: { q: 'KeyQ', e: 'KeyE', r: 'KeyR', item: 'KeyF', aim: 'KeyX', hit: 'KeyJ', stop: 'KeyC', use: 'KeyG', home: 'Space', up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', map: 'KeyM', board: 'Tab', chat: 'Enter' },
 };
 const NAMES = { Space: 'Space', Enter: 'Enter', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Tab: 'Tab', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', Backspace: 'Back' };
 export const keyName = c => !c ? '' : NAMES[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
@@ -20,6 +20,7 @@ export class Input {
     this.aim = this.aimed = false; // the attack key was pressed: the next click says where
     this.armed = null; // a skill is being aimed: { a, by }. by: 'key' goes off when the key comes up, 'click' at the next click
     this.cast = 'hold'; // hold: shows while the key is down · now: at once · click: press, then click
+    this.next = true; // auto attack: when one falls, on to the next close by
     this.arrows = 'walk'; this.edgePan = true; this.edgeV = 22; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {}; this.things = () => []; this.clicks = []; this.press0 = null; this.press2 = null; this.hover = null; this.W = { x: 0, y: 0, in: false, ui: false };
     const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), now = () => performance.now() / 1000, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     addEventListener('keydown', e => {
@@ -69,14 +70,14 @@ export class Input {
       if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); this.press0 = null; continue; } // on the small map
       if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; this.press0 = null; if (c.b === 2) this.press2 = { t, x: c.x, y: c.y, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
       const f = view.under(c.x, c.y, foes); if (c.b === 2) { this.press2 = { t, x: c.x, y: c.y, f, p: view.ground(c.x, c.y), off: this.aim }; this.aim = false; continue; }
-      if (this.aim && !c.touch) { const q = this.near(view, c.x, c.y, foes) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 2] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.press0 = null; this.shot(); continue; } if (f) { v.cmd = ['a', f.k, f.id, 0]; view.mark(f.x, f.z, true); this.press0 = null; continue; }
+      if (this.aim && !c.touch) { const q = this.near(view, c.x, c.y, foes) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 2] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.press0 = null; this.shot(); continue; } if (f) { v.cmd = ['a', f.k, f.id, this.next ? 4 : 0]; view.mark(f.x, f.z, true); this.press0 = null; continue; }
       if (c.touch) v.cmd = ['x']; else this.press0 = { t, p: view.ground(c.x, c.y) };
     } this.clicks = [];
     const p0 = this.press0; if (p0 && !this.m.down) { this.press0 = null; if (t - p0.t < HOLD) { v.cmd = ['w', p0.p.x, p0.p.z]; view.mark(p0.p.x, p0.p.z); } } else if (p0 && t - p0.t >= HOLD) { if (!p0.on) { p0.on = true; v.cmd = ['x']; } v.hit = v.near = true; }
     // right button: a click attacks or walks when it comes up; held and dragged, it moves the camera and orders nothing
     const p2 = this.press2; if (p2) {
       if (!p2.on && this.m.right && t - p2.t >= GRIP && Math.hypot(this.m.x - p2.x, this.m.y - p2.y) > 5) { p2.on = true; view.grab(p2.x, p2.y); } if (p2.on) view.drag(this.m.x, this.m.y);
-      if (!this.m.right) { this.press2 = null; if (p2.on) view.drop(); else if (!this.lost && !p2.off) { const f = p2.f && orders.find(p2.f); if (f) { v.cmd = ['a', p2.f.k, p2.f.id, 0]; view.mark(f.x, f.z, true); } else { v.cmd = ['w', p2.p.x, p2.p.z]; view.mark(p2.p.x, p2.p.z); } } }
+      if (!this.m.right) { this.press2 = null; if (p2.on) view.drop(); else if (!this.lost && !p2.off) { const f = p2.f && orders.find(p2.f); if (f) { v.cmd = ['a', p2.f.k, p2.f.id, this.next ? 4 : 0]; view.mark(f.x, f.z, true); } else { v.cmd = ['w', p2.p.x, p2.p.z]; view.mark(p2.p.x, p2.p.z); } } }
     } this.lost = false;
     this.scroll(view, dt, walk, arrow); if (hit) v.hit = true; v.mx = mx; v.mz = mz;
     // where I point: the mouse if there is one, else the stick, else whoever is in front of me

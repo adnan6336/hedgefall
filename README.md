@@ -78,6 +78,8 @@ three.js (in `public/vendor`) is included under the MIT licence. All sounds and 
 
 - Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
 - `A` (`X` with WASD), then a click: attack and guard. The click counts for a small circle (`GUARD.click` in `rules.js`): the enemy closest to the pointer in it, heroes first, else the ground. When the target is gone or the place is reached, the hero guards that region (`GUARD.r`), follows nobody further than `GUARD.leash` beyond it, and comes back (`after`, `scan` and `head` in `orders.js`; `tools/guard.mjs` checks it with every hero). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
+- Auto attack (in the settings, on by default): after a click on somebody, the hero goes on to the next enemy, creep or tower within `GUARD.next` when that one falls (`next` in `orders.js`), until a click on the ground. He walks up to a tower by himself only while soldiers of his side stand in its ring (`cover`). `node tools/next.mjs` checks it with every hero.
+- Holding `Tab` shows the stats of all players (`board.js`). In a room they come once a second with everybody's ping (`st` in `room.js`); each player reports his own ping (`lag`).
 - Holding a skill key shows how far it goes and what it touches; letting go uses it.
 - Space or `H` puts the camera back over the hero, held down it follows him. `minimap.js` draws the small map and takes its clicks.
 

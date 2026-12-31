@@ -20,7 +20,7 @@ export const HEROES = {
 export const LEASH = 2.6;
 // An attack click counts for a small circle around the pointer (click). Once the target is gone, or the hero has arrived, he
 // guards the place: whoever comes this close to it (r) is attacked, and he follows them no further than this beyond it (leash).
-export const GUARD = { click: 1.9, r: 6.5, leash: 3 };
+export const GUARD = { click: 1.9, r: 6.5, leash: 3, next: 8 }; // next: with auto attack, how far he looks for the next one
 export const ORDER = Object.keys(HEROES), NAME = Object.fromEntries(ORDER.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
 
 // c cooldown · w wind-up before it happens · d whole move · mv speed while doing it · the rest is what it does.
