@@ -18,7 +18,7 @@ export class Bots {
   }
   think(h, dt) {
     const s = this.s, a = h.ai, u = {}; a.pt = (a.pt || 0) - dt; a.nt = (a.nt || 0) - dt; a.wt = (a.wt || 0) - dt; if (h.dead > 0) { a.goal = null; a.foe = null; a.back = false; return u; }
-    const sk = h.skill, melee = !!h.b.atk.melee, range = h.b.atk.melee || h.b.atk.range, hpk = h.hp / h.max;
+    const sk = h.skill, melee = !!h.b.atk.melee, range = s.reach(h) + .5, hpk = h.hp / h.max;
     if (a.nt <= 0) { a.nt = .16 + .2 * (1 - sk); this.plan(h, hpk, melee, range); }
     const f = a.foe !== null && a.foe !== undefined ? a.foe.decoy ? a.foe : s.heroes[a.foe.id] : null, valid = f && (f.decoy ? !f.src.gone : f.dead <= 0 && f.untouch <= 0);
     let go = a.goal;
@@ -26,12 +26,12 @@ export class Bots {
       const t = a.mode === 'flee' && go ? go : valid ? f.decoy ? f.src : f : go; if (t) { u.ax = t.x + (a.mode === 'flee' ? 0 : (t.vx || 0) * .15); u.az = t.z + (a.mode === 'flee' ? 0 : (t.vz || 0) * .15); } return u;
     }
     if (valid) {
-      const X = f.decoy ? f.src.x : f.x, Z = f.decoy ? f.src.z : f.z, d = Math.hypot(X - h.x, Z - h.z), clear = s.los(h.x, h.z, X, Z);
+      const X = f.decoy ? f.src.x : f.x, Z = f.decoy ? f.src.z : f.z, d = Math.hypot(X - h.x, Z - h.z), clear = s.los(h.x, h.z, X, Z), ref = f.decoy ? { k: 'decoy', id: f.src.id } : { k: 'hero', id: f.id };
       a.err = a.err ?? 0; a.et = (a.et || 0) - dt; if (a.et <= 0) { a.et = .3 + s._r() * .4; a.err = (s._r() - .5) * (1 - sk) * .75; }
-      const v = h.b.atk.v || 60, lead = f.decoy ? 0 : d / v * sk, ang = Math.atan2(X + (f.vx || 0) * lead - h.x, Z + (f.vz || 0) * lead - h.z) + a.err; u.ax = h.x + Math.sin(ang) * d; u.az = h.z + Math.cos(ang) * d; u.face = d < range + 3 && clear;
-      const reach = melee ? range + .25 : range * .94, asleep = f.sleep > .5 && this.near(h, f, 5, true) < 2 && hpk < .5; if (d < reach && clear && !asleep && !(h.invis > 0 && d > 1.8)) u.atk = true;
+      const v = h.b.atk.v || 60, lead = f.decoy ? 0 : d / v * sk, ang = Math.atan2(X + (f.vx || 0) * lead - h.x, Z + (f.vz || 0) * lead - h.z) + a.err; u.ax = h.x + Math.sin(ang) * d; u.az = h.z + Math.cos(ang) * d; u.look = d < range + 3 && clear ? { x: X, z: Z } : null; u.tg = ref;
+      a.rest = (a.rest || 0) - dt; if (h.act && h.act.k === 'atk') a.rest = h.b.atk.cd + (1 - sk) * (.25 + s._r() * .5); /* beginners take a breath between two blows */ const asleep = f.sleep > .5 && this.near(h, f, 5, true) < 2 && hpk < .5; if (!asleep && a.rest <= 0 && !(h.invis > 0 && d > 2.2)) u.atk = ref;
       if (a.mode === 'fight') { // spacing: brawlers close in, shooters keep their range and sidestep
-        if (a.wt <= 0) { a.wt = .5 + s._r() * .9; a.side = s._r() < .5 ? -1 : 1; } const want = melee ? range * .55 : range * (hpk < .4 ? .85 : .68), base = Math.atan2(X - h.x, Z - h.z);
+        if (a.wt <= 0) { a.wt = .5 + s._r() * .9; a.side = s._r() < .5 ? -1 : 1; } const want = melee ? range * .62 : range * (hpk < .4 ? .85 : .68), base = Math.atan2(X - h.x, Z - h.z);
         if (clear && d < range + 1.5) { const k = d > want + .5 ? 0 : d < want - .5 ? Math.PI : Math.PI / 2 * a.side, m = base + (melee ? (d > want ? .35 * a.side : 0) : k + (k === 0 ? .6 * a.side : 0)); let mx = Math.sin(m), mz = Math.cos(m); if (!s.free(h.x + mx * 1.1, h.z + mz * 1.1, h.r)) { a.side *= -1; const q = base + Math.PI / 2 * a.side; mx = Math.sin(q); mz = Math.cos(q); } if (!(melee && d < want)) { u.mx = mx; u.mz = mz; } go = null; } else go = { x: X, z: Z };
       }
       this.skills(h, u, f, X, Z, d, clear, hpk, sk, range);
@@ -41,7 +41,7 @@ export class Bots {
     for (const z of s.zones) { if (!(z.kind === 'hornets' || z.kind === 'comet' || z.kind === 'whirl' || z.kind === 'flare' || z.kind === 'ring' || z.kind === 'wave') || s.heroes[z.owner].team === h.team && !(z.kind === 'comet' && z.owner === h.id)) continue; const dx = h.x - z.x, dz = h.z - z.z, d = Math.hypot(dx, dz) || 1; if (sk <= .35) continue; if (z.kind === 'wave') { const V = Math.hypot(z.vx, z.vz), fw = (dx * z.vx + dz * z.vz) / V, sd = (dx * z.vz - dz * z.vx) / V; if (fw > -1 && fw < 7 && Math.abs(sd) < z.r + .6 && (z.id * 7 + h.id * 3) % 10 < sk * 8) { const q = sd >= 0 ? 1 : -1; u.mx = z.vz / V * q; u.mz = -z.vx / V * q; go = null; } } else if (d < z.r + .4 && (z.kind !== 'flare' || (z.id * 7 + h.id * 3) % 10 < sk * 7)) { u.mx = dx / d; u.mz = dz / d; go = null; } }
     if (go) {
       const [x, z] = this.route(h, go.x, go.z), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz); if (d > .12) { const k = Math.min(1, d * 3); u.mx = dx / d * k; u.mz = dz / d * k; } if (go.stay && Math.hypot(go.x - h.x, go.z - h.z) < go.stay) { u.mx = u.mz = 0; }
-      if (go.hit && !u.atk) { const o = go.src, r = o ? o.r : 0, gx = o ? o.x : go.x, gz = o ? o.z : go.z, q = Math.hypot(gx - h.x, gz - h.z); if (q < (melee ? range * .85 + r * .6 : range * .85 + r) && s.los(h.x, h.z, gx, gz)) { const t = o && h.b.atk.v ? q / h.b.atk.v : 0; u.ax = gx + (o?.vx || 0) * t; u.az = gz + (o?.vz || 0) * t; u.face = true; u.atk = true; if (q < 2.2 + r || !melee) u.mx = u.mz = 0; if (go.wave) this.wave(h, u, o, q); } }
+      if (go.hit && !u.atk) { const o = s.find(go.hit); if (o && s.within(h, o, go.hit.k)) { const q = Math.hypot(o.x - h.x, o.z - h.z); u.ax = o.x; u.az = o.z; u.look = o; u.atk = go.hit; if (s.gap(h, o, go.hit.k) < s.reach(h) * .8) u.mx = u.mz = 0; if (go.wave) this.wave(h, u, o, q); } }
       // stuck? step aside for a moment
       a.px ??= h.x; a.pz ??= h.z; a.st = (a.st || 0) + dt; if (a.st > .6) { const m = Math.hypot(h.x - a.px, h.z - a.pz); if (m < .25 && (u.mx || u.mz) && !u.atk) { a.jog = .45; a.ja = s._r() * TAU; } a.st = 0; a.px = h.x; a.pz = h.z; } if (a.jog > 0) { a.jog -= dt; u.mx = Math.sin(a.ja); u.mz = Math.cos(a.ja); }
     }
@@ -73,7 +73,7 @@ export class Bots {
   farm(h, hpk, mates, max, more) {
     const s = this.s, a = h.ai; a.mode = 'farm'; let b = more || null, bs = more ? more.w : -1e9; const cx = mates.length ? mates.reduce((q, m) => q + m.x, 0) / mates.length : 0, cz = mates.length ? mates.reduce((q, m) => q + m.z, 0) / mates.length : 0;
     const add = (x, z, v, e) => { const d = Math.hypot(x - h.x, z - h.z); if (d > max) return; let w = v - d * .55 + (a.goal && a.goal.x === x && a.goal.z === z ? 1.5 : 0); if (mates.length && max > 99) w -= Math.max(0, Math.hypot(x - cx, z - cz) - 9) * .4; if (w > bs) { bs = w; b = { x, z, ...e }; } };
-    for (const c of s.chests) if (!c.open) add(c.x, c.z, h.item ? 5 : 11, { stay: 1.3 }); for (const d of s.drops) if (d.t > .3) add(d.x, d.z, d.kind === 'seed' ? 6.5 : h.item ? -9 : 12); for (const m of s.mobs) if (m.alive) add(m.x, m.z, 7, { hit: 1 }); for (const p of s.pots) if (p.alive) add(p.x, p.z, 4, { hit: 1 }); if (s.gold) add(s.gold.x, s.gold.z, 15, { hit: 1 }); for (const p of s.pears) if (p.alive) add(p.x, p.z, (1 - hpk) * 20 - 3);
+    for (const c of s.chests) if (!c.open) add(c.x, c.z, h.item ? 5 : 11, { stay: 1.3 }); for (const d of s.drops) if (d.t > .3) add(d.x, d.z, d.kind === 'seed' ? 6.5 : h.item ? -9 : 12); for (const m of s.mobs) if (m.alive) add(m.x, m.z, 7, { hit: { k: 'mob', id: m.id } }); for (const p of s.pots) if (p.alive) add(p.x, p.z, 4, { hit: { k: 'pot', id: p.id } }); if (s.gold) add(s.gold.x, s.gold.z, 15, { hit: { k: 'gold', id: 0 } }); for (const p of s.pears) if (p.alive) add(p.x, p.z, (1 - hpk) * 20 - 3);
     if (max > 99 && (h.lvl >= 3 || s.t > 45)) for (const o of s.heroes) if (o.team !== h.team && o.dead <= 0 && s.sees(h, o)) add(o.x, o.z, 7 + (1 - o.hp / o.max) * 6 + o.streak + (s.last ? 25 : s.team && s.t > 60 ? 4 : 0)); a.goal = b || { x: 0, z: 3 };
   }
 
@@ -94,12 +94,12 @@ export class Bots {
     if (s.t > 260 || s.towers.some(t => !t.alive && t.tier === 1)) { const v = l => s.towers.filter(t => t.team !== me && t.lane === l && t.alive).reduce((q, t) => q + t.hp, 0); lane = v(0) < v(1) ? 0 : v(1) < v(0) ? 1 : (s.waves >> 2) & 1; } if (alarm !== undefined && (s.t < 260 ? alarm === a.lane : h.id % 2 === 0)) lane = alarm;
     const mine = s.troops.filter(t => t.team === me && t.lane === lane), lead = mine.sort((x, y) => this.along(y) - this.along(x))[0], next = T(1 - me, lane), own = T(me, lane), post = lead && this.along(lead) > -6 ? lead : { x: own.x + dir * (own.tier === 2 ? 4 : 2), z: own.z + (own.z > 0 ? -1 : 1) * 1.6 };
     if (this.farmAt(h, h, 9.5)) return; // soldiers in front of me
-    if (next && s.open(next) && far(next, h) < 16 && (next.tier === 2 || s.troops.some(t => t.team === me && far(t, next) < SIEGE.range))) { a.mode = 'farm'; a.goal = { x: next.x, z: next.z, hit: 1, src: next, wave: 1 }; return; }
+    if (next && s.open(next) && far(next, h) < 16 && (next.tier === 2 || s.troops.some(t => t.team === me && far(t, next) < SIEGE.range))) { a.mode = 'farm'; a.goal = { x: next.x, z: next.z, hit: { k: 'tower', id: next.id }, wave: 1 }; return; }
     const back = { x: post.x - (lead ? dir * 1.2 : 0), z: post.z, w: 3.5 - Math.hypot(post.x - h.x, post.z - h.z) * .2, stay: 1.2 }; this.farm(h, hpk, [], far(h, post) < 18 ? 11 : 6, back);
   }
   along(t) { const R = this.s.M.roads[t.team][t.lane]; return t.wp * 100 - Math.hypot(R[Math.min(t.wp, R.length - 1)][0] - t.x, R[Math.min(t.wp, R.length - 1)][1] - t.z); }
   farmAt(h, p, r) { // the weakest soldier close by, but not under their tower alone
-    const s = this.s, a = h.ai; let b = null, bs = 1e9; for (const t of s.troops) if (t.team !== h.team && far(t, p) < r) { const T = s.towers.find(q => q.alive && q.tier < 2 && q.team !== h.team && far(q, t) < SIEGE.range - (h.b.atk.range || 0) * .7); if (T && !s.troops.some(q => q.team === h.team && far(q, T) < SIEGE.range)) continue; const v = t.hp / 60 + far(t, h) * .8; if (v < bs) { bs = v; b = t; } } if (!b) return false; a.mode = 'farm'; a.goal = { x: b.x, z: b.z, hit: 1, src: b, wave: 1 }; return true;
+    const s = this.s, a = h.ai; let b = null, bs = 1e9; for (const t of s.troops) if (t.team !== h.team && far(t, p) < r) { const T = s.towers.find(q => q.alive && q.tier < 2 && q.team !== h.team && far(q, t) < SIEGE.range - (h.b.atk.range || 0) * .7); if (T && !s.troops.some(q => q.team === h.team && far(q, T) < SIEGE.range)) continue; const v = t.hp / 60 + far(t, h) * .8; if (v < bs) { bs = v; b = t; } } if (!b) return false; a.mode = 'farm'; a.goal = { x: b.x, z: b.z, hit: { k: 'troop', id: b.id }, wave: 1 }; return true;
   }
   wave(h, u, o, d) { // spend a cheap skill on a group of soldiers
     const s = this.s; if (h.act || h.cd.q > 0 && h.cd.e > 0 || s._r() > .03 || s.heroes.some(q => q.team !== h.team && q.dead <= 0 && far(q, h) < 9)) return; const n = o.tier !== undefined ? 0 : s.troops.filter(t => t.team !== h.team && far(t, o) < 2.6).length; if (h.key === 'digby' && h.cd.q <= 0 && (n > 1 || o.tier !== undefined)) { u.q = true; return; } if (n < 3) return;
@@ -109,14 +109,14 @@ export class Bots {
   // ---------- skills and things from chests
   skills(h, u, f, X, Z, d, clear, hpk, sk, range) {
     const s = this.s, a = h.ai, cd = h.cd, ok = k => cd[k] <= 0 && s.can(h, k) && s._r() < .04 + sk * .1; if (h.act && h.act.k !== 'atk' || h.froz || h.stun > 0 || h.sleep > 0) return; const crowd = r => s.heroes.filter(o => o.team !== h.team && s.target(o) && far(o, h) < r).length, flee = a.mode === 'flee', low = f.hp !== undefined && f.max ? f.hp / f.max : 1, real = !f.decoy;
-    const at = (x, z) => { u.ax = x; u.az = z; }, ahead = t => at(X + (f.vx || 0) * t * sk, Z + (f.vz || 0) * t * sk), away = () => at(h.x * 2 - X, h.z * 2 - Z);
+    const at = (x, z) => { u.ax = x; u.az = z; }, ahead = t => at(X + (f.vx || 0) * t * sk, Z + (f.vz || 0) * t * sk), away = () => { const q = 9 / Math.max(.1, d); at(h.x + (h.x - X) * q, h.z + (h.z - Z) * q); };
     switch (h.key) {
       case 'gnomon': if (ok('q') && (flee || d > 3.2 && d < 7 && a.mode === 'fight')) { if (flee) away(); u.q = true; } else if (ok('e') && d < 3.8) u.e = true; else if (ok('r') && d < 3.6 && (crowd(4.2) > 1 || low < .7 || hpk < .45)) u.r = true; break;
       case 'fathom': if (ok('q') && clear && d > 3 && d < 10.5) u.q = true; else if (ok('e') && d < 3) u.e = true; else if (ok('r') && d < 4.2 && (crowd(5) > 1 || low < .6)) u.r = true; break;
-      case 'flick': if (ok('q') && (flee || d > 4 && d < 12)) u.q = true; else if (ok('e') && clear && !flee && d > 2.5 && d < 7.6) u.e = true; else if (ok('r') && d < 4.5 && (low < .65 || crowd(5) > 1 || hpk < .35)) u.r = true; break;
+      case 'flick': if (ok('q') && (flee || d > 4 && d < 12)) u.q = true; else if (ok('e') && real && !flee && d > 2.5 && d < 8) u.e = true; else if (ok('r') && d < 4.5 && (low < .65 || crowd(5) > 1 || hpk < .35)) u.r = true; break;
       case 'neva': if (ok('q') && clear && d < 7) u.q = true; else if (ok('e') && (flee && d < 7 || d < 3.2 || clear && d > 4.5 && d < 11 && f.b && f.b.atk.range)) { at(h.x + (X - h.x) * .5, h.z + (Z - h.z) * .5); u.e = true; } // against another shooter the wall stops their shots, not mine
         else if (ok('r') && clear && d < 8 && !flee) u.r = true; break;
-      case 'tatters': if (ok('q') && d < 9 && !flee) u.q = true; else if (ok('e') && d < 3.6) u.e = true; else if (ok('r') && d > 5 && d < 16 && (low < .6 || crowd(16) > 1)) u.r = true; break;
+      case 'tatters': if (ok('q') && d < 9 && !flee) u.q = true; else if (ok('e') && d < 3.6) u.e = true; else if (ok('r') && real && d > 5 && d < 16.5 && (low < .6 || crowd(16) > 1)) u.r = true; break;
       case 'rollo': if (ok('q') && clear && !flee && d > 1.6 && d < 10) u.q = true; else if (ok('e') && d < 4 && (h.quiet < 1 || flee)) u.e = true; else if (ok('r') && real && d < 8 && (crowd(9) > 1 || low < .65 || hpk < .4)) { ahead(.5); u.r = true; } break;
       case 'wick': if (ok('q') && clear && d < 9.8) { ahead(d / 17 + .2); u.q = true; } else if (ok('e') && real && d < 8.8) { ahead(flee ? .5 : .75); u.e = true; } else if (ok('r') && real && d < 12 && !flee && (low < .7 || crowd(12) > 1)) { ahead(d / 14 + .4); u.r = true; } break;
       case 'morel': { const pal = s.team ? s.heroes.filter(o => o.team === h.team && o.dead <= 0 && far(o, h) < 9 && o.hp / o.max < .75).sort((p, q) => p.hp / p.max - q.hp / q.max)[0] : null, sore = s.team ? s.heroes.filter(o => o.team === h.team && o.dead <= 0 && far(o, h) < 6 && o.hp / o.max < .65).length : hpk < .55 ? 2 : 0;

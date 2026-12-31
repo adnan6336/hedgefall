@@ -3,6 +3,7 @@
 import { Sim, ORDER, MODES } from '../public/js/sim.js';
 import { NAME, cast } from '../public/js/rules.js';
 import { Bots } from '../public/js/bots.js';
+import { Orders } from '../public/js/orders.js';
 import { Packer, readIn, meOut, VER, TICK, SNAP, EDGES } from '../public/js/wire.js';
 const SEATS = 10, GRACE = { lobby: 10000, match: 45000 }, AWAY = 8; // seconds without a sign of life before a computer minds the hero
 const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
@@ -33,12 +34,14 @@ export class RoomCore {
   /** Someone comes in while a match is running: they get a hero that a computer was playing, on the side with fewer people. */
   takeOver(s) {
     const mine = (i) => this.people.some((q) => q.h === i), L = this.sim.heroes, on = (t) => L.filter((h) => h.team === t && mine(h.id)).length, w = (h) => (h.key === s.hero ? 0 : 1) + (this.sim.team ? on(h.team) * 10 : 0), h = L.filter((q) => !mine(q.id)).sort((a, b) => w(a) - w(b))[0]; if (!h) return;
-    const other = this.people.find((q) => q !== s && q.hero === h.key); if (other) other.hero = s.hero; s.hero = h.key; s.h = h.id; if (this.sim.team) s.team = h.team; this.name(h.id);
+    const other = this.people.find((q) => q !== s && q.hero === h.key); if (other) other.hero = s.hero; s.hero = h.key; s.h = h.id; this.mind(s); if (this.sim.team) s.team = h.team; this.name(h.id);
   }
+  /** This player's standing orders, carried out here, where everybody is where they really are. */
+  mind(s) { s.ord = new Orders(this.sim, s.h, (h, x, z) => this.bots.route(h, x, z)); }
   name(i) { const s = this.people.find((q) => q.h === i), h = this.sim.heroes[i]; h.name = s ? s.name : NAME[h.key]; h.bot = !s; }
   who() { this.all({ t: 'who', w: this.roster() }); }
   roster() { return this.sim.heroes.map((h) => ({ key: h.key, name: h.name, bot: !!h.bot, team: h.team })); }
-  full(s) { return { t: 'full', me: s.h, w: this.roster(), b: this.pack.full(), my: meOut(this.sim.heroes[s.h]) }; }
+  full(s) { return { t: 'full', me: s.h, w: this.roster(), b: this.pack.full(), my: meOut(this.sim.heroes[s.h], s.ord) }; }
 
   leave(c) { const s = this.people.find((q) => q.c === c); if (!s) return; s.c = null; s.off = Date.now(); s.q = []; this.hosts(); this.changed(); }
   hosts() { if (!this.seats[this.host]?.c) { const k = this.seats.findIndex((s) => s?.c); if (k >= 0) this.host = k; } }
@@ -61,23 +64,22 @@ export class RoomCore {
     const S = this.set, on = this.people.filter((s) => s.c), bots = S.level !== 'none', team = !!MODES[S.mode].team; if (!on.length || !bots && (on.length < 2 || team && new Set(on.map((s) => s.team)).size < 2)) return;
     const heroes = cast(S, on.map((s) => ({ key: s.hero, name: s.name, team: s.team }))); this.people.forEach((s) => { s.h = null; }); on.forEach((s, i) => { s.h = i; s.q = []; s.ack = 0; s.debt = s.starve = 0; s.last = {}; });
     this.sim = new Sim({ seed: Math.random() * 1e9 | 0, mode: S.mode, wipes: S.wipes, goal: S.mode === 'ffa' ? heroes.length < 4 ? 7 : 12 : 0, heroes });
-    this.bots = new Bots(this.sim); this.pack = new Packer(this.sim); this.evs = []; this.n = 0; this.last = Date.now(); this.acc = 0; this.after = 0; this.changed(); for (const s of on) this.put(s, this.full(s)); this.tmr = setInterval(() => this.step(), 1000 * TICK * SNAP);
+    this.bots = new Bots(this.sim); for (const s of on) this.mind(s); this.pack = new Packer(this.sim); this.evs = []; this.n = 0; this.last = Date.now(); this.acc = 0; this.after = 0; this.changed(); for (const s of on) this.put(s, this.full(s)); this.tmr = setInterval(() => this.step(), 1000 * TICK * SNAP);
   }
   stop() { clearInterval(this.tmr); this.tmr = null; this.sim = null; for (const s of this.people) s.h = null; }
   /** The next tick of a player's hands. Late packets are bridged with the last known input and then skipped, so nobody moves twice. */
   hands(s) {
-    const q = s.q; while (q.length > 1 && (s.debt > 0 || q.length > 15)) { const o = q.shift(); if (s.debt > 0) s.debt--; for (const k of EDGES) if (o.u[k]) q[0].u[k] = true; if (o.u.atk) { q[0].u.atk = true; if (o.u.brk && !q[0].u.brk) { q[0].u.brk = true; q[0].u.ax = o.u.ax; q[0].u.az = o.u.az; } } }
-    if (q.length && s.debt <= 0) { const o = q.shift(); s.ack = o.n; s.last = o.u; s.starve = 0; return o.u; }
-    if (q.length) { const o = q.shift(); s.debt--; s.ack = o.n; s.last = o.u; s.starve = 0; return o.u; }
-    s.starve++; if (s.starve > 20) { s.debt = 0; return {}; } s.debt = Math.min(12, s.debt + 1); const u = { ...s.last }; for (const k of EDGES) u[k] = false; return u;
+    const q = s.q; while (q.length > 1 && (s.debt > 0 || q.length > 15)) { const o = q.shift().u, u = q[0].u; if (s.debt > 0) s.debt--; for (const k of EDGES) if (o[k]) { u[k] = true; if (!u.tg && k !== 'use') { u.tg = o.tg; u.ax = o.ax; u.az = o.az; } } if (o.cmd && !u.cmd) u.cmd = o.cmd; } // a skipped tick never loses a press or an order
+    if (q.length) { if (s.debt > 0) s.debt--; const o = q.shift(); s.ack = o.n; s.last = o.u; s.starve = 0; return o.u; }
+    s.starve++; if (s.starve > 20) { s.debt = 0; return {}; } s.debt = Math.min(12, s.debt + 1); const u = { ...s.last, cmd: null, tg: null }; for (const k of EDGES) u[k] = false; return u; // orders stand while the line is silent
   }
   step() {
     const now = Date.now(); this.acc = Math.min(.4, this.acc + (now - this.last) / 1000); this.last = now; const S = this.sim, by = new Map(this.people.filter((s) => s.h !== null).map((s) => [s.h, s]));
     while (this.acc >= TICK) {
-      this.acc -= TICK; const u = S.heroes.map((h) => { const s = by.get(h.id); if (!s) return this.bots.think(h, TICK); const m = this.hands(s); return s.starve > AWAY * 60 ? this.bots.think(h, TICK) : m; });
+      this.acc -= TICK; const u = S.heroes.map((h) => { const s = by.get(h.id); if (!s) return this.bots.think(h, TICK); const m = this.hands(s); return s.starve > AWAY * 60 ? this.bots.think(h, TICK) : s.ord.read(h, m, TICK); });
       for (const e of S.step(TICK, u)) this.evs.push(e); if (S.over) this.after += TICK; if (++this.n % SNAP === 0) this.send();
       if (this.after > 4) { const stats = S.heroes.map((h) => [h.kills, h.deaths, Math.round(h.dealt), h.lvl, Math.round(h.healed)]); this.all({ t: 'end', rank: S.rank, win: S.win, stats }); this.stop(); this.changed(); return; }
     }
   }
-  send() { const t = this.pack.common(this.evs); this.evs = []; for (const s of this.people) if (s.c && s.h !== null) this.put(s, `${t},"a":${s.ack + s.debt},"my":${JSON.stringify(meOut(this.sim.heroes[s.h]))}}`); }
+  send() { const t = this.pack.common(this.evs); this.evs = []; for (const s of this.people) if (s.c && s.h !== null) this.put(s, `${t},"a":${s.ack + s.debt},"my":${JSON.stringify(meOut(this.sim.heroes[s.h], s.ord))}}`); }
 }

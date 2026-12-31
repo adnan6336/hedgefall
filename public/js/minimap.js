@@ -35,9 +35,9 @@ export class MiniMap {
   /** As big as the window allows without touching the skill bar. On a phone it is small and in the upper corner. */
   size() {
     const S = this.S; if (!S) return; const M = S.M, W = innerWidth, H = innerHeight, small = W <= 760 || W < H, touch = document.body.classList.contains('touch'), wide = M.name === 'lanes'; let w;
-    if (small || touch) w = (wide ? 214 : 158) * (small ? .68 : 1); else { const s = Math.max(132, Math.min(300, H * .33)); w = Math.min(wide ? s * 1.62 : s, (W - 480) / 2 - 12); } w = Math.round(w); const h = Math.round(w * M.H / M.W), d = Math.min(2, devicePixelRatio || 1), key = [w, h, d, M.name].join(); if (key === this.key) return; this.key = key;
+    if (small || touch) w = (wide ? 214 : 158) * (small ? .68 : 1); else { const k = { s: .165, m: .22, l: .32 }[document.body.dataset.mapsize] || .22, s = Math.max(k * 480, Math.min(k * 900, H * k)); w = Math.min(wide ? s * 1.62 : s, (W - 480) / 2 - 12); } w = Math.round(w); const h = Math.round(w * M.H / M.W), d = Math.min(2, devicePixelRatio || 1), key = [w, h, d, M.name].join(); if (key === this.key) return; this.key = key;
     this.edge = 0; const c = this.c; c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px'; document.body.style.setProperty('--mh', h + 8 + 'px'); this.u = d; this.k = c.width / (M.hw * 2); this.plan(c.width, c.height);
-    const t = Math.max(15, Math.min(25, Math.min(w, h) * .098)) * d, my = S.heroes[this.me]; this.tok = S.heroes.map(q => face(q.key, q.id === this.me || S.team && q.team === my.team ? BLUE : RED, q.id === this.me ? t * 1.42 : t, q.id === this.me)); this.draw();
+    const t = Math.max(14, Math.min(25, Math.min(w, h) * .098)) * d, my = S.heroes[this.me]; this.tok = S.heroes.map(q => face(q.key, q.id === this.me || S.team && q.team === my.team ? BLUE : RED, q.id === this.me ? t * 1.42 : t, q.id === this.me)); this.draw();
   }
   /** The garden itself, drawn once. */
   plan(w, h) {

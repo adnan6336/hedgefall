@@ -39,11 +39,10 @@
     <ul id="hskills"></ul>
     <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><div id="seats"></div></section>
     <div class="set"><span>Computers</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
-    <div class="set desk"><span>Controls</span><div class="seg" id="ctrl"><button data-v="arrows">Mouse + QWE</button><button data-v="wasd">WASD + mouse</button></div></div>
     <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
   </section>
   <nav id="picks" aria-label="Choose a hero"></nav>
-  <div id="tools"><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button id="howb" class="ghost">How to play</button></div>
+  <div id="tools"><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ghost gear" id="gearm" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg></button><button id="howb" class="ghost">How to play</button></div>
 </main>
 
 <section id="join" class="veil" hidden>
@@ -66,17 +65,43 @@
     <p><b>Team fight:</b> you come back after 10 seconds, but if everybody in a team is down at the same moment, the match is over. <b>Base attack:</b> walk with your soldiers, because towers shoot at them first. The outer tower of a lane must fall before the inner one can be hurt, and one inner tower before the Heart. The pool at home heals you. Heroes who fight close up take a third less from towers and soldiers.</p>
     <div class="cols"><div><h3>Keys</h3><ul id="keys"></ul></div><div><h3>Treasure</h3><ul id="itemrow"></ul></div></div>
     <p>Stand in tall grass and nobody sees you until they are close. Angry gourds explode when hit. A treasure lies on the ground when somebody opened a chest with full hands: attack it, or a closed chest, and nobody gets it. A lever shuts its gate for seven seconds. Wells lead to the well across the garden. The arrow keys and a game controller work too.</p>
-    <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
-    <div class="set desk"><span>Small map</span><div class="seg" id="mapside"><button data-v="left">Bottom left</button><button data-v="right">Bottom right</button></div></div>
-    <div class="set"><span>Extras</span><div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div></div>
+  </div>
+</section>
+
+<section id="opts" class="veil" hidden>
+  <div class="sheet"><button id="optsx" class="x" aria-label="Close">Close</button>
+    <h2>Settings</h2>
+    <div class="cols set2">
+      <div class="desk">
+        <h3>Controls</h3>
+        <div class="set"><span>Keys</span><div class="seg" id="ctrl"><button data-v="arrows">Mouse + QWE</button><button data-v="wasd">WASD + mouse</button></div></div>
+        <div class="set"><span>Arrow keys</span><div class="seg" id="arrowk"><button data-v="walk">Walk</button><button data-v="view">Move the view</button></div></div>
+        <div class="set"><span>Skills</span><div class="seg" id="castm"><button data-v="hold">Hold to see</button><button data-v="now">At once</button><button data-v="click">Then click</button></div></div>
+        <p id="castt" class="note"></p>
+        <h3>View</h3>
+        <div class="set"><span>Your hero</span><div class="seg" id="followm"><button data-v="yes">View follows him</button><button data-v="no">View stays put</button></div></div>
+        <div class="set"><span>Screen edge</span><div class="seg" id="edgem"><button data-v="off">Off</button><button data-v="slow">Slow</button><button data-v="mid">Normal</button><button data-v="fast">Fast</button></div></div>
+        <h3>Small map</h3>
+        <div class="set"><span>Size</span><div class="seg" id="mapsize"><button data-v="s">Small</button><button data-v="m">Medium</button><button data-v="l">Large</button></div></div>
+        <div class="set"><span>Corner</span><div class="seg" id="mapside"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+        <div class="set"><span>Map</span><div class="seg" id="maphide"><button data-v="no">Shown</button><button data-v="yes">Hidden</button></div></div>
+      </div>
+      <div>
+        <div class="desk"><h3>Change a key</h3><ul id="binds"></ul><button id="bindreset" class="ghost">Standard keys</button></div>
+        <h3>Picture and sound</h3>
+        <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
+        <div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <div id="hud">
   <div id="score"></div><div id="clock">5:00</div>
   <div id="side"><div id="feed"></div></div>
-  <div id="map"><canvas id="mini" aria-label="Small map. Click to look there, right click to walk there"></canvas></div>
+  <div id="map"><canvas id="mini" aria-label="Small map. Click to look there, right click to walk there"></canvas></div><button id="mapbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500zM9 3.500V18M15 6v14.500"/><path class="slash" d="M3 3l18 18"/></svg></button>
   <button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="fullg" class="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+  <button id="gearg" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg></button>
   <div id="toast"><b></b><span></span></div>
   <div id="hint"><button id="hintx" aria-label="Close these instructions">×</button><ul id="hintl"></ul></div>
   <button id="recenter" hidden><kbd>Space</kbd>Back to your hero</button>
@@ -87,7 +112,7 @@
 </div>
 <div id="tip" role="tooltip" hidden></div>
 <div id="meters"><div id="ping" hidden></div><div id="fps" hidden></div></div><div id="banner" role="status" hidden></div>
-<section id="pause"><h2 class="solo">Paused</h2><h2 class="live">Match goes on</h2><button id="resume" class="big">Keep playing</button><button id="quit" class="ghost"><span class="solo">Back to heroes</span><span class="live">Leave the room</span></button></section>
+<section id="pause"><h2 class="solo">Paused</h2><h2 class="live">Match goes on</h2><button id="resume" class="big">Keep playing</button><button class="ghost gear">Settings</button><button id="quit" class="ghost"><span class="solo">Back to heroes</span><span class="live">Leave the room</span></button></section>
 <section id="end"><h2 id="endt"></h2><p id="ends"></p><div class="scroll"><table id="endl"></table></div><div class="row"><button id="again" class="big">Play again</button><button id="change" class="ghost">Change hero</button></div></section>
 <script type="module" id="boot" src="js/main.js"></script>
 </body>
