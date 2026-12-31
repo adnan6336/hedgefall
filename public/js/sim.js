@@ -1,7 +1,7 @@
 // The rules of Hedgefall. No drawing, no sound, no DOM: step(dt, inputs) moves the world and
 // fills this.events, which the screen turns into animation. The room server runs this same file.
 import { getMap, CELL, roundR } from './map.js';
-import { HEROES, SKILLS, OPENS, LEVELS, GROW, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, MAGNET } from './rules.js';
+import { HEROES, SKILLS, OPENS, LEVELS, GROW, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, MAGNET, CRACK } from './rules.js';
 export { HEROES, SKILLS, OPENS, LEVELS, ITEM, CHEST, RARE, MODES, SIEGE, ORDER };
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, max, min, round, abs } = Math;
@@ -123,6 +123,10 @@ export class Sim {
     if (src) { for (const t of this.troops) if (t.hp > 0 && t.team !== src.team && near(t)) this.hurtTroop(t, dmg * this.power(src), src); for (const t of this.towers) if (t.alive && t.team !== src.team && near(t)) this.hurtTower(t, dmg * this.power(src) * (basic ? 1 : SIEGE.skill), src); }
   }
   allMobs() { return this.gold ? [...this.mobs, this.gold] : this.mobs; }
+  /** The treasure on the ground, or the closed chest, that lies where an attack was aimed. */
+  loot(p) { let b = null, bd = .9; for (const o of this.drops) if (!o.gone && o.kind !== 'seed' && dist(o, p) < bd) { bd = dist(o, p); b = { k: 'drop', o }; } for (const o of this.chests) if (!o.open && dist(o, p) < bd) { bd = dist(o, p); b = { k: 'chest', o }; } return b; }
+  /** Better broken than in their hands: a treasure goes at once, a chest after CRACK blows. */
+  wreck(T, h) { const o = T.o; if (T.k === 'drop') o.gone = true; else { o.cracks = (o.cracks || 0) + 1; if (o.cracks < CRACK) { this.ev('crack', { i: o.id, x: o.x, z: o.z }); return; } o.open = true; o.t = 20 + this._r() * 8; } this.ev('wreck', { id: h.id, x: o.x, z: o.z, i: T.k === 'chest' ? o.id : -1 }); }
   breakPot(p) { p.alive = false; p.t = 22; this.ev('pot', { i: p.id, x: p.x, z: p.z }); this.spill(p.x, p.z, 2, .8); }
   hitDecoy(d, dmg) { d.hp -= dmg; this.ev('decoyhit', { i: d.id }); if (d.hp <= 0) this.burst(d); }
   hurtMob(m, dmg, src) {
@@ -177,8 +181,8 @@ export class Sim {
     if (h.run) return this.stepRun(h, u, aim, hypot(ax, az), dt);
     for (const k of ['q', 'e', 'r', 'item', 'use']) if (u[k]) { if (!OPENS[k] || this.can(h, k)) h.buf = { k, t: .28 }; } if (h.buf) { h.buf.t -= dt; if (h.buf.t <= 0) h.buf = null; }
     if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item }; this.ev('act', { id: h.id, k: 'item', item: h.item }); } } else if (h.cd[k] <= 0) { h.buf = null; this.cast(h, k, aim, u); } }
-    if (u.atk) h.wish = .1; else if (!u.face) h.wish = 0; else if (h.wish > 0) h.wish -= dt; // a wish that comes a moment too early still counts; walking off drops it
-    if (h.wish > 0 && !h.act && h.cd.atk <= 0) { h.wish = 0; const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q }); }
+    if (u.atk) { h.wish = .1; h.wreck = u.brk ? { x: u.ax, z: u.az } : null; } else if (!u.face) h.wish = 0; else if (h.wish > 0) h.wish -= dt; // a wish that comes a moment too early still counts; walking off drops it
+    if (h.wish > 0 && !h.act && h.cd.atk <= 0) { h.wish = 0; const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim, brk: h.wreck }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q }); }
     let sp = h.b.sp * (h.slowT > 0 ? 1 - h.slow : 1) * (h.haste > 0 ? 1 + ITEM.boots.fast : 1) * (h.invis > 0 ? 1 + SKILLS.flick.q.fast : 1) * (h.root > 0 ? 0 : 1) * (h.hold > 0 ? .3 : 1); if (h.act) sp *= h.act.mv; if (h.hold > 0) h.hold -= dt;
     let mx = u.mx || 0, mz = u.mz || 0; const ml = hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } const k = 1 - Math.exp(-16 * dt); h.vx += (mx * sp - h.vx) * k; h.vz += (mz * sp - h.vz) * k;
     if (h.act && h.act.aim !== undefined && !(h.act.k === 'atk' && !h.act.done)) { if (h.act.track && h.act.t < h.act.track) h.act.aim += clamp(wrap(aim - h.act.aim), -1.1 * dt, 1.1 * dt); if (h.act.free) this.turn(h, ml > .1 ? atan2(mx, mz) : h.yaw, 16, dt); else this.turn(h, h.act.aim, 26, dt); } else { if (h.act) h.act.aim = aim; this.turn(h, u.face ? aim : ml > .1 && !h.act ? atan2(mx, mz) : h.act ? aim : h.yaw, 16, dt); }
@@ -214,11 +218,12 @@ export class Sim {
     const S = sin(a.aim), C = cos(a.aim), key = h.key + '.' + a.k, K = SKILLS[h.key][a.k], reach = (m) => { const d = hypot(a.px - h.x, a.pz - h.z), k = d > m ? m / d : 1; return [h.x + (a.px - h.x) * k, h.z + (a.pz - h.z) * k]; };
     if (a.k === 'atk') {
       const A = h.b.atk, amb = h.key === 'flick' && (h.invis > 0 || h.amb > 0); this.unveil(h); h.guard = 0;
+      if (a.brk) { const T = this.loot(a.brk); if (T && dist(T.o, h) < (A.melee ? A.melee * (h.giant > 0 ? 1.3 : 1) + .6 : 1.5) && this.los(h.x, h.z, T.o.x, T.o.z)) { this.wreck(T, h); a.brk = null; } } // close enough to stamp on it, archers too
       if (A.melee) {
         const R = A.melee * (h.giant > 0 ? 1.3 : 1); let n = 0; const inArc = e => { const d = hypot(e.x - h.x, e.z - h.z); return d < .9 + (e.r > .9 ? e.r : 0) || abs(wrap(atan2(e.x - h.x, e.z - h.z) - a.aim)) < A.arc; };
         this.area(h.x, h.z, R - .35, h.id, e => { if (!inArc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const back = h.key === 'flick' && abs(wrap(atan2(e.x - h.x, e.z - h.z) - e.yaw)) < 1.0; n++; this.hurt(e, (A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), h, { crit: back || amb }); });
         this.smash(h.x, h.z, R - .4, h, A.dmg, inArc, true); this.ev('swing', { id: h.id, n, aim: a.aim });
-      } else this.shot(h, { kind: A.kind, a: a.aim, v: A.v, range: A.range, dmg: A.dmg, basic: true, pierce: h.winter > 0, slow: h.winter > 0 ? SKILLS.neva.r.slow : 0 });
+      } else this.shot(h, { kind: A.kind, a: a.aim, v: A.v, range: A.range, dmg: A.dmg, basic: true, pierce: h.winter > 0, slow: h.winter > 0 ? SKILLS.neva.r.slow : 0, brk: a.brk });
       return;
     }
     if (a.k === 'item') return this.useItem(h, a, reach);
@@ -332,6 +337,7 @@ export class Sim {
     for (const d of this.decoys) if (!d.gone && this.heroes[d.owner].team !== o.team && !s.hit.includes('d' + d.id) && hypot(d.x - s.x, d.z - s.z) < s.r + .5) { s.hit.push('d' + d.id); this.hitDecoy(d, s.dmg * this.power(o)); if (s.kind === 'tongue') this.zip(o, d.x, d.z, null); if (s.kind !== 'disc') { this.end(s, false, true); return true; } }
     for (const p of this.pots) if (p.alive && hypot(p.x - s.x, p.z - s.z) < s.r + p.r * .8) { this.breakPot(p); if (!s.pierce && s.kind !== 'anchor' && s.kind !== 'tongue') { this.end(s, false, true); return true; } break; }
     for (const g of this.gourds) if (g.alive && !g.fuse && hypot(g.x - s.x, g.z - s.z) < s.r + g.r * .8) { g.fuse = .12; g.by = o.id; this.ev('fuse', { i: g.id }); if (!s.pierce && s.kind !== 'anchor') { this.end(s, false, true); return true; } break; }
+    if (s.brk && hypot(s.brk.x - s.x, s.brk.z - s.z) < .5) { const T = this.loot(s.brk); s.brk = null; if (T) { this.wreck(T, o); this.end(s, false, true); return true; } }
     if (!s.back && s.left <= 0) { this.end(s); return true; } return false;
   }
   end(s, wall, hit) {
@@ -353,7 +359,7 @@ export class Sim {
     for (const d of this.decoys) { if (d.gone) continue; d.t += dt; if (d.t > d.life) this.burst(d); else if (d.kind === 'turret') this.stepTurret(d, dt); } this.decoys = this.decoys.filter(d => { if (d.gone) this.ev('decoyend', { i: d.id }); return !d.gone; });
     for (const d of this.drops) { d.t += dt; if (d.t > d.life) d.gone = true; } this.drops = this.drops.filter(d => !d.gone);
     for (const p of this.pots) if (!p.alive && (p.t -= dt) <= 0) { p.alive = true; this.ev('potback', { i: p.id }); } for (const p of this.pears) if (!p.alive && (p.t -= dt) <= 0) p.alive = true;
-    for (const c of this.chests) if (c.open && (c.t -= dt) <= 0) { c.open = false; this.ev('chestback', { i: c.id }); }
+    for (const c of this.chests) if (c.open && (c.t -= dt) <= 0) { c.open = false; c.cracks = 0; this.ev('chestback', { i: c.id }); }
     for (const g of this.gourds) { if (!g.alive) { if ((g.t -= dt) <= 0) { g.alive = true; g.fuse = 0; } } else if (g.fuse > 0 && (g.fuse -= dt) <= 0) { g.alive = false; g.fuse = 0; g.t = 18; this.boom(g.x, g.z, 2.5, 150, g.by >= 0 ? this.heroes[g.by] : null, { knock: 11 }); } }
     for (const m of this.mobs) this.stepMob(m, dt, frozen);
     if (this.gold) this.stepGold(this.gold, dt, frozen); else if ((this.goldT -= dt) <= 0) { const L = this.M.spots.K, k = L.slice().sort((a, b) => this.minHero(b) - this.minHero(a))[this._r() * 3 | 0]; this.gold = { ...this._mob(k, 0), gold: true, hp: 300, max: 300, r: .5, life: 38 }; this.ev('gold', { x: k.x, z: k.z }); }

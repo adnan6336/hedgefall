@@ -39,7 +39,7 @@
     <ul id="hskills"></ul>
     <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><div id="seats"></div></section>
     <div class="set"><span>Computers</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
-    <div class="set desk"><span>Controls</span><div class="seg" id="ctrl"><button data-v="wasd">WASD + mouse</button><button data-v="arrows">Mouse + QWE</button></div></div>
+    <div class="set desk"><span>Controls</span><div class="seg" id="ctrl"><button data-v="arrows">Mouse + QWE</button><button data-v="wasd">WASD + mouse</button></div></div>
     <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
   </section>
   <nav id="picks" aria-label="Choose a hero"></nav>
@@ -65,19 +65,21 @@
     <p>Beat sprouts, smash pots and open chests for golden seeds: seeds raise your level. Your first skill is open from the start, the second opens at level 3 and the big one at level 5. Point at any skill to see exactly what it does. Chests also give a treasure to use. Every so often a golden sprout runs through the garden; catch it for a rare one.</p>
     <p><b>Team fight:</b> you come back after 10 seconds, but if everybody in a team is down at the same moment, the match is over. <b>Base attack:</b> walk with your soldiers, because towers shoot at them first. The outer tower of a lane must fall before the inner one can be hurt, and one inner tower before the Heart. The pool at home heals you. Heroes who fight close up take a third less from towers and soldiers.</p>
     <div class="cols"><div><h3>Keys</h3><ul id="keys"></ul></div><div><h3>Treasure</h3><ul id="itemrow"></ul></div></div>
-    <p>Stand in tall grass and nobody sees you until they are close. Angry gourds explode when hit. A lever shuts its gate for seven seconds. Wells lead to the well across the garden. The arrow keys and a game controller work too.</p>
+    <p>Stand in tall grass and nobody sees you until they are close. Angry gourds explode when hit. A treasure lies on the ground when somebody opened a chest with full hands: attack it, or a closed chest, and nobody gets it. A lever shuts its gate for seven seconds. Wells lead to the well across the garden. The arrow keys and a game controller work too.</p>
     <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
+    <div class="set desk"><span>Small map</span><div class="seg" id="mapside"><button data-v="left">Bottom left</button><button data-v="right">Bottom right</button></div></div>
     <div class="set"><span>Extras</span><div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div></div>
   </div>
 </section>
 
 <div id="hud">
   <div id="score"></div><div id="clock">5:00</div>
-  <div id="side"><canvas id="mini" aria-label="Map"></canvas><div id="feed"></div></div>
+  <div id="side"><div id="feed"></div></div>
+  <div id="map"><canvas id="mini" aria-label="Small map. Click to look there, right click to walk there"></canvas></div>
   <button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="fullg" class="full" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
   <div id="toast"><b></b><span></span></div>
-  <div id="hint"></div>
-  <button id="recenter" hidden><kbd>C</kbd>Back to your hero</button>
+  <div id="hint"><button id="hintx" aria-label="Close these instructions">×</button><ul id="hintl"></ul></div>
+  <button id="recenter" hidden><kbd>Space</kbd>Back to your hero</button>
   <div id="dead" hidden><span>Back in </span><b>4</b></div>
   <div id="buffs"></div>
   <div id="deck"><div id="me"><img id="face" alt=""><span id="lvl">1</span></div><div id="right"><div id="hp"><i id="hpfill"></i><span id="hptext"></span></div><div id="xp"><i id="xpfill"></i></div><div id="skills"></div></div></div>

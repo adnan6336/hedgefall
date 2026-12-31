@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
     "deploy": "wrangler deploy",
-    "test": "node tools/test.mjs"
+    "test": "node tools/lint.mjs && node tools/rules.mjs && node tools/test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.177.0",

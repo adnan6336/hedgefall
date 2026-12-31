@@ -71,6 +71,8 @@ export const ITEM = {
   shove: { range: 7.5 }, cloak: { t: 6, fast: .2 }, ghost: { t: 3.5 }, flask: {}, fury: { t: 7, times: 2 },
   giant: { t: 10, hp: .5, dmg: .35, cut: .25 }, comet: { dmg: 340, r: 3.6, range: 12, wait: 1.15 },
 };
+/** Blows it takes to break a chest that nobody has opened. A treasure lying on the ground breaks at the first. */
+export const CRACK = 3;
 /** What chests hold, and how often; the golden sprout drops one of RARE. */
 export const CHEST = { bomb: 3, snare: 2, boots: 2, bark: 3, bell: 2, shove: 3, cloak: 2, ghost: 2, flask: 2, fury: 2 }, RARE = ['giant', 'comet', 'fury', 'flask'];
 

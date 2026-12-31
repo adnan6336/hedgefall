@@ -1,15 +1,15 @@
 // What travels between a player and the room. Both ends use this file, so they always agree.
 // Raise VER when rules or messages change: old open tabs are then told to reload.
-export const VER = '3', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
+export const VER = '4', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
 const R = Math.round, C = v => R(v * 100), M = v => R(v * 1000);
 export const EDGES = ['q', 'e', 'r', 'item', 'use'];
 
 // ---- one tick of a player's hands: move, aim, buttons
-export const packIn = u => [C(u.mx || 0), C(u.mz || 0), u.ax === undefined ? 0 : C(u.ax), u.az === undefined ? 0 : C(u.az), (u.atk ? 1 : 0) | (u.q ? 2 : 0) | (u.e ? 4 : 0) | (u.r ? 8 : 0) | (u.item ? 16 : 0) | (u.use ? 32 : 0) | (u.face ? 64 : 0) | (u.ax === undefined ? 128 : 0)];
+export const packIn = u => [C(u.mx || 0), C(u.mz || 0), u.ax === undefined ? 0 : C(u.ax), u.az === undefined ? 0 : C(u.az), (u.atk ? 1 : 0) | (u.q ? 2 : 0) | (u.e ? 4 : 0) | (u.r ? 8 : 0) | (u.item ? 16 : 0) | (u.use ? 32 : 0) | (u.face ? 64 : 0) | (u.ax === undefined ? 128 : 0) | (u.brk ? 256 : 0)];
 const lim = (v, a) => Number.isFinite(v) ? Math.max(-a, Math.min(a, v)) : 0;
 export function readIn(a) {
   if (!Array.isArray(a)) return {}; const f = a[4] | 0, u = { mx: lim(a[0] / 100, 1), mz: lim(a[1] / 100, 1), atk: !!(f & 1), q: !!(f & 2), e: !!(f & 4), r: !!(f & 8), item: !!(f & 16), use: !!(f & 32), face: !!(f & 64) };
-  if (!(f & 128)) { u.ax = lim(a[2] / 100, 120); u.az = lim(a[3] / 100, 120); } return u;
+  if (!(f & 128)) { u.ax = lim(a[2] / 100, 120); u.az = lim(a[3] / 100, 120); u.brk = !!(f & 256); } return u;
 }
 
 // ---- heroes as everyone sees them

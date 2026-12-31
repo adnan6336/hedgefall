@@ -66,7 +66,7 @@ export class RoomCore {
   stop() { clearInterval(this.tmr); this.tmr = null; this.sim = null; for (const s of this.people) s.h = null; }
   /** The next tick of a player's hands. Late packets are bridged with the last known input and then skipped, so nobody moves twice. */
   hands(s) {
-    const q = s.q; while (q.length > 1 && (s.debt > 0 || q.length > 15)) { const o = q.shift(); if (s.debt > 0) s.debt--; for (const k of EDGES) if (o.u[k]) q[0].u[k] = true; if (o.u.atk) q[0].u.atk = true; }
+    const q = s.q; while (q.length > 1 && (s.debt > 0 || q.length > 15)) { const o = q.shift(); if (s.debt > 0) s.debt--; for (const k of EDGES) if (o.u[k]) q[0].u[k] = true; if (o.u.atk) { q[0].u.atk = true; if (o.u.brk && !q[0].u.brk) { q[0].u.brk = true; q[0].u.ax = o.u.ax; q[0].u.az = o.u.az; } } }
     if (q.length && s.debt <= 0) { const o = q.shift(); s.ack = o.n; s.last = o.u; s.starve = 0; return o.u; }
     if (q.length) { const o = q.shift(); s.debt--; s.ack = o.n; s.last = o.u; s.starve = 0; return o.u; }
     s.starve++; if (s.starve > 20) { s.debt = 0; return {}; } s.debt = Math.min(12, s.debt + 1); const u = { ...s.last }; for (const k of EDGES) u[k] = false; return u;

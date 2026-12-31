@@ -1,0 +1,5 @@
+// Finds code that a // comment in the middle of a line has switched off. node tools/lint.mjs
+import { readdir, readFile } from 'node:fs/promises'; let bad = 0; const at = p => new URL('../' + p, import.meta.url);
+for (const d of ['public/js', 'server', 'tools']) for (const f of await readdir(at(d), { recursive: true })) if (/\.m?js$/.test(f)) (await readFile(at(`${d}/${f}`), 'utf8')).split('\n').forEach((L, n) => {
+  if (/^\s*\/\//.test(L)) return; let q = ''; for (let i = 0; i < L.length; i++) { const c = L[i]; if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; } if (c === '/' && L[i + 1] === '*') { const e = L.indexOf('*/', i); if (e < 0) return; i = e + 1; continue; } if (c === '/' && L[i + 1] === '/' && L[i - 1] !== ':' && L[i - 1] !== '\\') { const t = L.slice(i + 2); if (/;\s*(this|const|let|if|for|return)\b|=>|\)\s*;|\w = [^=]+;/.test(t)) { bad++; console.log(`${d}/${f}:${n + 1}  //${t.slice(0, 110)}`); } return; } if (c === "'" || c === '"' || c === '`') q = c; }
+}); console.log(bad ? bad + ' suspicious' : 'no code behind comments'); process.exit(bad ? 1 : 0);

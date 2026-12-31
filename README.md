@@ -53,6 +53,14 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 
 three.js (in `public/vendor`) is included under the MIT licence.
 
+## Controls
+
+`SCHEMES` in `public/js/input.js` holds the keys; the help window, the start card and the skill bar read them from there. Mouse + QWE is the first choice, WASD + mouse the other one.
+
+- Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing.
+- `A` (`X` with WASD), then a click: attack-move (`charge` in `public/js/orders.js`). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
+- Space or `H` puts the camera back over the hero. `public/js/minimap.js` draws the small map and takes its clicks.
+
 ## Changing numbers
 
 Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:
