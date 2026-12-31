@@ -7,12 +7,12 @@
 export const HEROES = {
   gnomon:  { hp: 965,  sp: 5.15, r: .58, atk: { melee: 2.2, arc: 1.15, dmg: 88, cd: .95, wind: .27 }, mv: .72 },
   fathom:  { hp: 1055, sp: 4.7,  r: .62, atk: { melee: 2.1, arc: 1.05, dmg: 86, cd: 1.05, wind: .32 }, mv: .72 },
-  flick:   { hp: 845,  sp: 5.35, r: .46, atk: { melee: 1.65, arc: 1.15, dmg: 55, cd: .46, wind: .13 }, mv: .9 },
-  neva:    { hp: 800,  sp: 5.15, r: .46, atk: { range: 9.4, dmg: 76, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
-  tatters: { hp: 845,  sp: 5.1,  r: .48, atk: { range: 10, dmg: 90, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
+  flick:   { hp: 820,  sp: 5.35, r: .46, atk: { melee: 1.65, arc: 1.15, dmg: 47, cd: .46, wind: .13 }, mv: .9 },
+  neva:    { hp: 785,  sp: 5.15, r: .46, atk: { range: 9.4, dmg: 71, cd: .82, wind: .24, v: 24, kind: 'arrow' }, mv: .62 },
+  tatters: { hp: 865,  sp: 5.1,  r: .48, atk: { range: 10, dmg: 96, cd: 1.25, wind: .28, v: 34, kind: 'shot' }, mv: .64 },
   rollo:   { hp: 1100, sp: 4.95, r: .6,  atk: { melee: 2.05, arc: 1.1, dmg: 95, cd: 1.0, wind: .28 }, mv: .74 },
-  wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 8.8, dmg: 69, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
-  morel:   { hp: 860,  sp: 5.0, r: .5,  atk: { range: 8.4, dmg: 62, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
+  wick:    { hp: 790,  sp: 5.1,  r: .46, atk: { range: 8.8, dmg: 72, cd: .95, wind: .24, v: 21, kind: 'ember' }, mv: .62 },
+  morel:   { hp: 905,  sp: 5.0, r: .5,  atk: { range: 8.4, dmg: 69, cd: .95, wind: .26, v: 20, kind: 'spore' }, mv: .62 },
   digby:   { hp: 890,  sp: 5.0,  r: .52, atk: { melee: 1.9, arc: 1.1, dmg: 75, cd: .85, wind: .22 }, mv: .76 },
   saffi:   { hp: 880,  sp: 5.3,  r: .48, atk: { melee: 2.0, arc: 1.2, dmg: 77, cd: .68, wind: .17 }, mv: .84 },
 };
