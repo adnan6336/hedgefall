@@ -36,3 +36,24 @@ export function common(o) {
     death: clip(1.15, [[0, {}], [.16, { hp: [0, .06, -.12], hr: [-14, 0, 0], cr: [-16, 10, 0], dr: [-18, 0, 8], lp: [L[0] + .2, L[1] + .45, L[2] + .2], rp: [R[0] - .2, R[1] + .5, R[2] + .1], fl: [0, .02, .1], fr: [0, .1, .14] }, 'o'], [.52, { hp: [0, -down * .72, -.45], hr: [-62, 0, 0], cr: [-8, 6, 0], dr: [16, 0, 4], lp: [L[0] + .34, L[1] + .35, L[2] - .1], rp: [R[0] - .3, R[1] + .4, R[2] - .1], fl: [.06, .16, .42], fr: [-.04, .3, .5], tl: [-50, 0, 0], tr: [-60, 0, 0] }, 'i'], [.64, { hp: [0, -down * .93, -.52], hr: [-84, 0, 0], cr: [4, 0, 0], dr: [-10, 10, 0], lp: [L[0] + .4, L[1] + .3, L[2] - .22], rp: [R[0] - .36, R[1] + .3, R[2] - .22], fl: [.1, .05, .5], fr: [-.08, .1, .46], tl: [-70, 10, 0], tr: [-70, 10, 0] }, 'o'], [.78, { hp: [0, -down * .88, -.52], hr: [-81, 0, 0], cr: [-3, 0, 0], dr: [4, 16, 0], fl: [.1, .09, .5], fr: [-.08, .06, .46] }], [1.15, { hp: [0, -down * .93, -.52], hr: [-86, 0, 0], cr: [2, 0, 0], dr: [-4, 24, 0], lp: [L[0] + .42, L[1] + .26, L[2] - .25], rp: [R[0] - .38, R[1] + .24, R[2] - .25], fl: [.12, .02, .5], fr: [-.1, .02, .46], tl: [-72, 16, 0], tr: [-72, 16, 0] }]], { hold: true, legs: 0, in: .05 }),
   };
 }
+
+// ---------- finer pieces: armour plates with a raised rim, gems, rays, gears
+export const METAL = { glow: .04 }; // a trace of glow marks metal, see the shader in rig.js
+/** A curved plate: a profile [[r, y], ...] from top to bottom, swept from a0 to a1 degrees round the upright axis (0 is ahead, 90 is outwards).
+ *  o.rim: colour of the raised edge, o.rr: how thick it is, o.sides: also up both sides, o.in: colour inside, o.cols: one colour per row */
+export function plate(m, prof, a0, a1, o = {}) {
+  const n = o.n || 8, t = o.t || .03, D = Math.PI / 180, A = Array.from({ length: n + 1 }, (_, k) => (a0 + (a1 - a0) * k / n) * D), q = (r, y, a) => [Math.sin(a) * r, y, Math.cos(a) * r], w = o.w; m.gid++;
+  const out = prof.map(p => A.map(a => m.vert(...q(p[0], p[1], a), w))), ins = prof.map(p => A.map(a => m.vert(...q(Math.max(.001, p[0] - t), p[1] - t * .3, a), w))), R = prof.length;
+  for (let i = 0; i < R - 1; i++) for (let k = 0; k < n; k++) { const c = { col: o.cols && o.cols[i] }; if ((i + k) % 2) { m.tri(out[i][k], out[i + 1][k], out[i + 1][k + 1], c); m.tri(out[i][k], out[i + 1][k + 1], out[i][k + 1], c); } else { m.tri(out[i][k], out[i + 1][k], out[i][k + 1], c); m.tri(out[i][k + 1], out[i + 1][k], out[i + 1][k + 1], c); } if (o.in !== null) m.quad(ins[i][k], ins[i][k + 1], ins[i + 1][k + 1], ins[i + 1][k], { col: o.in, glow: 0 }); }
+  if (o.rim) { const c = m.col, g = m.glow; m.paint(o.rim, METAL); const rr = o.rr || .022, bot = prof[R - 1], L = []; if (o.sides) for (let i = o.from || 0; i < R - 1; i++) L.push(q(prof[i][0], prof[i][1], A[0])); for (const a of A) L.push(q(bot[0] - t * .4, bot[1], a)); if (o.sides) for (let i = R - 2; i >= (o.from || 0); i--) L.push(q(prof[i][0], prof[i][1], A[n])); m.tube(L, rr, { n: 4, w, ph: .5, cap: 0 }); m.paint(c); m.glow = g; }
+}
+/** A cut stone in a setting, facing +Z. */
+export function gem(m, r, col, set, o = {}) { if (set) { m.paint(set, { soft: .4, ...METAL }); m.at([0, 0, 0], [90, 0, 0], null, () => m.lathe([[r * 1.05, -.02], [r * 1.42, -.012], [r * 1.36, r * .34], [r * 1.02, r * .42]], { n: o.n || 6 })); } m.paint(col, { glow: o.glow ?? .92, soft: .1 }); m.at([0, 0, 0], [90, 0, 0], null, () => m.lathe([[r, r * .2], [r * .62, r * .72], [0, r * .8]], { n: o.n || 6 })); }
+/** A flat ray that points along +Y, in the XY plane. */
+export const ray = (m, w, len, d, o = {}) => m.extrude([[-w / 2, 0], [w / 2, 0], [w * .12, len], [-w * .12, len]], d, { inset: o.inset ?? w * .16, rim: .3, rimCol: o.rim });
+/** A plain little block, for marks and ticks too small to need a bevel. */
+export function bar(m, c, s) { m.gid++; const [a, b, d] = s.map(v => v / 2), V = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [m.vert(c[0] + x * a, c[1] + y * b, c[2] + d), m.vert(c[0] + x * a, c[1] + y * b, c[2] - d)]); m.quad(V[0], V[2], V[4], V[6]); m.quad(V[1], V[7], V[5], V[3]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; m.quad(V[i * 2], V[i * 2 + 1], V[j * 2 + 1], V[j * 2]); } }
+/** The outline of a star or a small sun with n points. */
+export const star = (r0, r1, n) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * Math.PI, r = i % 2 ? r0 : r1; return [Math.sin(a) * r, Math.cos(a) * r]; });
+/** The outline of a gear or a sun with n teeth. */
+export const teeth = (r0, r1, n, k = .5) => Array.from({ length: n * 4 }, (_, i) => { const a = (Math.floor(i / 4) + [(1 - k) / 2 - .06, (1 - k) / 2 + .02, (1 + k) / 2 - .02, (1 + k) / 2 + .06][i % 4]) / n * Math.PI * 2, r = i % 4 === 1 || i % 4 === 2 ? r1 : r0; return [Math.sin(a) * r, Math.cos(a) * r]; });

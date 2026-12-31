@@ -180,6 +180,7 @@ export class Model {
       this.w[i].forEach((x, k) => { J[q * 4 + k] = x[0]; W[q * 4 + k] = x[1]; }); q++;
     }
     if (o.ao !== 0) { const ao = this._ao(P, N, o.voxel || .055), k = o.ao ?? .75, t = o.aoTint || [.42, .32, .5]; for (let i = 0; i < n; i++) if (C[i * 4 + 3] < .3) { const a = Math.max(0, Math.min(1, 1 - (1 - ao[i]) * k * 1.25)); for (let j = 0; j < 3; j++) C[i * 4 + j] *= t[j] + (1 - t[j]) * a; } }
+    if (o.grad) { const [y0, y1, a, b] = o.grad; for (let i = 0; i < n; i++) if (C[i * 4 + 3] < .3) { const u = Math.max(0, Math.min(1, (P[i * 3 + 1] - y0) / (y1 - y0))); for (let j = 0; j < 3; j++) C[i * 4 + j] = Math.min(1, C[i * 4 + j] * (a[j] + (b[j] - a[j]) * u)); } } // painted light: darker and cooler at the feet, lighter at the top
     // merge identical corners so the GPU does less work
     const map = new Map(), idx = [], keep = [];
     for (let i = 0; i < n; i++) { const k = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]].map(v => Math.round(v * 5000)).join() + '/' + [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]].map(v => Math.round(v * 200)).join() + '/' + [0, 1, 2, 3].map(j => Math.round(C[i * 4 + j] * 255)).join() + '/' + J[i * 4]; let j = map.get(k); if (j === undefined) { j = keep.length; map.set(k, j); keep.push(i); } idx.push(j); }

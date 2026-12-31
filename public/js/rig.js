@@ -210,9 +210,9 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FS = `
 precision mediump float; varying vec3 vN,vC,vP; varying float vG; uniform vec3 uSun,uTint,uRim; uniform float uFlash,uAlpha,uShade,uTintK,uGlow;
-void main(){ if(uAlpha<.995){ vec2 q=floor(mod(gl_FragCoord.xy,4.)); float b=mod(q.x*2.+q.y*3.+floor(q.y*.5)*q.x*5.,16.)/16.; b=fract(q.x*.5+q.y*.25+fract(q.x*.5)*q.y*.375+.03125); if(b>=uAlpha) discard; } vec3 n=normalize(vN),v=normalize(cameraPosition-vP); float d=dot(n,uSun); float l=smoothstep(-.18,.62,d)*uShade; float up=n.y*.5+.5;
+void main(){ if(uAlpha<.995){ vec2 q=floor(mod(gl_FragCoord.xy,4.)); float b=mod(q.x*2.+q.y*3.+floor(q.y*.5)*q.x*5.,16.)/16.; b=fract(q.x*.5+q.y*.25+fract(q.x*.5)*q.y*.375+.03125); if(b>=uAlpha) discard; } vec3 n=normalize(vN),v=normalize(cameraPosition-vP); float gl=vG<.02||vG>.06?vG:0.,mt=vG-gl>0.?1.:0.; /* a trace of glow means metal */ float d=dot(n,uSun); float l=smoothstep(-.18,.62,d)*uShade; float up=n.y*.5+.5;
   vec3 c=vC*(mix(vec3(.50,.50,.70),vec3(.62,.70,.86),up)+vec3(.60,.48,.30)*l); float r=pow(1.-max(dot(n,v),0.),3.);
-  c+=uRim*r*(.35+.65*up)*.42; c=mix(c,vC*(1.12+uGlow),vG); c=mix(c,uTint*(.55+.55*l+.2*up),uTintK); c=mix(c,vec3(1.),uFlash); gl_FragColor=vec4(c,1.); }`;
+  c+=uRim*r*(.35+.65*up)*.42; if(mt>.5){ vec3 q=reflect(-v,n); float e=smoothstep(-.35,.75,q.y),sp=pow(max(dot(q,uSun),0.),18.); c=mix(c,vC*(.70+.62*e)+vec3(.10,.07,.02)*e,.55)+vec3(1.,.90,.62)*sp*.62; } c=mix(c,vC*(1.12+uGlow),gl); c=mix(c,uTint*(.55+.55*l+.2*up),uTintK); c=mix(c,vec3(1.),uFlash); gl_FragColor=vec4(c,1.); }`;
 export function heroMaterial() {
   return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, uniforms: { uSun: { value: SUN }, uTint: { value: new THREE.Color(.6, .85, 1) }, uRim: { value: new THREE.Color(1, .95, .85) }, uFlash: { value: 0 }, uAlpha: { value: 1 }, uShade: { value: 1 }, uTintK: { value: 0 }, uGlow: { value: 0 } } });
 }
