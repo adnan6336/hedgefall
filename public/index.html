@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="sfx" content="sfx/">
 <title>Hedgefall</title>
 <meta name="claude:search" content="Hedgefall is an original low-poly 3D hero brawl for the browser. Pick one of ten heroes with three skills each (a sundial golem, a deep-sea diver, a chameleon thief, an ice archer, a scarecrow marksman, an armadillo tank, a candle mage, a mushroom healer, a mole tinkerer and a fox duelist). Play free for all in a hedge maze, team fights (2v2, 3v3, 5v5), or a base attack with lanes, soldiers and towers, alone or online with friends. Top-down arena game in the spirit of MOBA brawlers, made to run smoothly on low-end laptops.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
@@ -92,7 +93,9 @@
         <div class="desk"><h3>Change a key</h3><ul id="binds"></ul><button id="bindreset" class="ghost">Standard keys</button></div>
         <h3>Picture and sound</h3>
         <div class="set"><span>Picture</span><div class="seg" id="gfx"><button data-v="auto">Auto</button><button data-v="low">Fastest</button><button data-v="high">Sharpest</button></div></div>
-        <div class="seg"><button id="snd">Sound</button><button id="mus">Music</button><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div>
+        <div class="set vol"><button id="snd">Sound</button><input id="sndv" type="range" min="0" max="100" step="5" aria-label="How loud the sounds are"></div>
+        <div class="set vol"><button id="mus">Music</button><input id="musv" type="range" min="0" max="100" step="5" aria-label="How loud the music is"></div>
+        <div class="seg"><button id="fpsb">Show FPS</button><button id="fullb" class="full" aria-pressed="false">Full screen</button></div>
       </div>
     </div>
   </div>

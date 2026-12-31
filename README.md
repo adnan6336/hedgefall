@@ -67,16 +67,17 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
 | `public/js/room.js`, `server/worker.mjs` | Seats, host settings, the running match |
 | `public/js/heroes/` | The ten models with their skeletons and animations |
+| `public/js/audio.js`, `sounds.js`, `bank.js` | Plays the sounds and the music · which sound belongs to what · where each sound lies in `public/sfx/bank.mp3` |
 | `public/js/mesh.js`, `rig.js`, `view.js`, `world.js`, `props.js`, `fx.js` | Modelling kit, animation, drawing |
 
-three.js (in `public/vendor`) is included under the MIT licence.
+three.js (in `public/vendor`) is included under the MIT licence. All sounds and all music are free of rights (CC0), see `tools/sfx/SOURCES.md`.
 
 ## Controls
 
 `PRESETS` and `ACTIONS` in `public/js/input.js` hold the keys; a player can change each of them in the settings.
 
 - Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
-- `A` (`X` with WASD), then a click: attack-move (`charge` in `orders.js`). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
+- `A` (`X` with WASD), then a click: attack and guard. The click counts for a small circle (`GUARD.click` in `rules.js`): the enemy closest to the pointer in it, heroes first, else the ground. When the target is gone or the place is reached, the hero guards that region (`GUARD.r`), follows nobody further than `GUARD.leash` beyond it, and comes back (`after`, `scan` and `head` in `orders.js`; `tools/guard.mjs` checks it with every hero). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
 - Holding a skill key shows how far it goes and what it touches; letting go uses it.
 - Space or `H` puts the camera back over the hero, held down it follows him. `minimap.js` draws the small map and takes its clicks.
 
@@ -84,10 +85,16 @@ three.js (in `public/vendor`) is included under the MIT licence.
 
 An attack begins only when the target is inside the hero's range (`atk.melee` or `atk.range`), and then it lands: a blow reaches `LEASH` further, a shot follows. Only `lose` in `sim.js` gets somebody out of it (leap, push, swap, hiding, going underground), or ice and spinning blades in the way. `type` in `SKILLS` says how a skill is aimed: `unit`, `line`, `area`, `place`, `dir` or `self`.
 
+## Sounds and music
+
+The sounds are recordings of real things: blades, bows, a rifle, chains, water, stone, wood, leaves, birds. `tools/sfx/recipe.py` says how each sound is cut and layered, `python3 tools/sfx/build.py <folder with the recordings>` makes `public/sfx/bank.mp3` and `public/js/bank.js`. A sound that repeats has several takes and changes a little in pitch.
+
+`sounds.js` decides what is played when, how loud, and from which side. To change the mix, change the numbers there. In the practice arena, "Listen to a sound" plays each one by its name. The music (`LISTS` in `audio.js`) is streamed: one tune in the menu, four in a match, its own for the bases, for winning and for losing.
+
 ## Changing numbers
 
 Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:
 
-1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says. `node tools/hits.mjs` checks that every attack that begins also lands.
+1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says. `node tools/hits.mjs` checks that every attack that begins also lands, `node tools/guard.mjs` that a hero guards the place afterwards.
 2. `node tools/balance.mjs 260 8 150 40` and the same with `ORD=1` in front (click-to-attack play) lets the computers fight. Free for all: a fair share is 17%. Team fight and base: 50%. One on one: 50%.
 3. Raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.

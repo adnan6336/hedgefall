@@ -4,7 +4,7 @@ import { SKILLS, ITEM, AIM } from './rules.js';
 import { EDGES } from './carry.js';
 import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
-export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack a place or a treasure', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', chat: 'Chat' };
+export const ACTIONS = { q: 'First skill', e: 'Second skill', r: 'Big skill', item: 'Use your treasure', aim: 'Attack and guard a place', hit: 'Attack the nearest', stop: 'Stop', use: 'Well or gate', home: 'Camera to your hero', up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', map: 'Hide or show the small map', chat: 'Chat' };
 export const PRESETS = {
   arrows: { q: 'KeyQ', e: 'KeyW', r: 'KeyE', item: 'KeyR', aim: 'KeyA', hit: 'KeyJ', stop: 'KeyS', use: 'KeyG', home: 'Space', up: '', left: '', down: '', right: '', map: 'KeyM', chat: 'Enter' },
   wasd: { q: 'KeyQ', e: 'KeyE', r: 'KeyR', item: 'KeyF', aim: 'KeyX', hit: 'KeyJ', stop: 'KeyC', use: 'KeyG', home: 'Space', up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', map: 'KeyM', chat: 'Enter' },
