@@ -65,3 +65,4 @@ html{cursor:var(--cur,default)}a{cursor:inherit}#cur{position:fixed;left:0;top:0
 #drout{position:absolute;left:12px;top:100px;width:248px;background:#0f2f2ce6;color:#fff;border-radius:14px;padding:9px 12px;font-size:13.5px}#drout dl{margin:0;display:grid;gap:3px}#drout dl div{display:grid;grid-template-columns:86px 1fr;gap:6px}#drout dt{color:#a9cbc3}#drout dd{margin:0;font-weight:800}
 @media(max-width:760px),(max-aspect-ratio:1/1){#chat{left:8px;bottom:170px;width:70vw}#chatbtn{left:auto;right:8px;top:auto;bottom:180px}#gearg{display:none}#drout{display:none}#drill{width:236px}#talklog{max-height:60px}}
 .touch #chat{bottom:170px}.touch #chatbtn{left:auto;right:12px;top:calc(var(--mh,166px) + 24px)}
+.fps #drout{top:134px}

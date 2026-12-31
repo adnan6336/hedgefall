@@ -21,7 +21,7 @@ class Peer { // one line to one other browser
 
 export class Direct {
   /** net: the way to the room. hear(message): something from a match that runs in a browser. */
-  constructor(net, hear) { this.net = net; this.hear = hear; this.peers = new Map(); this.r = null; this.seat = -1; this.work = null; this.via = new Set(); this.inside = false; this.tries = 0; this.lag = 0; this.said = undefined; this.ways = 0; this.can = typeof RTCPeerConnection === 'function' && !/[?&]direct=off/.test(location.search); }
+  constructor(net, hear) { this.net = net; this.hear = hear; this.peers = new Map(); this.r = null; this.seat = -1; this.work = null; this.via = new Set(); this.inside = false; this.tries = 0; this.lag = 0; this.said = undefined; this.ways = 0; this.off = /[?&]direct=off/.test(location.search); /* read once: the address changes when a room opens */ this.can = typeof RTCPeerConnection === 'function' && !this.off; }
   get hosting() { return !!this.work; }
   /** Is my match in a browser rather than at Cloudflare? */
   get on() { return this.hosting || this.inside; }
@@ -46,7 +46,7 @@ export class Direct {
 
   // ---------- the host's side
   /** Does everybody here have a direct line to me? */
-  ready() { return !!this.r && this.r.host === this.seat && typeof Worker === 'function' && !/[?&]direct=off/.test(location.search) && this.r.seats.every((s, k) => !s || !s.on || k === this.seat || this.peers.get(k)?.open); }
+  ready() { return !!this.r && this.r.host === this.seat && typeof Worker === 'function' && !this.off && this.r.seats.every((s, k) => !s || !s.on || k === this.seat || this.peers.get(k)?.open); }
   start() {
     const r = this.r, me = this.seat, seats = r.seats.map(s => s && s.on ? { name: s.name, hero: s.hero, team: s.team } : null); this.stop(); let w; try { w = new Worker(new URL('./host.js', import.meta.url), { type: 'module' }); } catch { return false; } this.work = w; this.known = new Set(seats.map((s, k) => s ? k : -1).filter(k => k >= 0)); this.via.clear();
     w.onmessage = ({ data: [k, t] }) => { if (this.work !== w) return; if (k === me) this.late(() => this.hear(JSON.parse(t), t)); else if (this.via.has(k)) this.net.send({ t: 'via', to: k, d: t }); else this.peers.get(k)?.send(t); if (k === me && t.startsWith('{"t":"end"')) this.stop(true); };
