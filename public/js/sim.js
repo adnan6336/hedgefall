@@ -222,7 +222,7 @@ export class Sim {
     if (h.run) return this.stepRun(h, u, aim, hypot(ax, az), dt);
     for (const k of ['q', 'e', 'r', 'item', 'use']) if (u[k]) { if (!OPENS[k] || this.can(h, k)) h.buf = { k, t: .28, tg: u.tg || null }; } if (h.buf) { h.buf.t -= dt; if (h.buf.t <= 0) h.buf = null; }
     if (u.drop || h.buf && this.ready(h)) this.callOff(h); // walking off, or a skill, comes before a blow that has not landed yet
-    if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { const tg = h.buf.tg; h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item, at: tg }; this.ev('act', { id: h.id, k: 'item', item: h.item }); } } else if (h.cd[k] <= 0) { const tg = h.buf.tg; h.buf = null; this.cast(h, k, aim, u, tg); } }
+    if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { const tg = h.buf.tg; h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item, at: tg }; this.ev('act', { id: h.id, k: 'item', n: ++h.combo, item: h.item }); } } else if (h.cd[k] <= 0) { const tg = h.buf.tg; h.buf = null; this.cast(h, k, aim, u, tg); } }
     if (u.atk && !h.act && h.cd.atk <= 0 && !this.ready(h)) { const o = this.find(u.atk), k = u.atk.k; if (o && this.may(h, o, k) && !(k === 'hero' && !this.sees(h, o)) && this.within(h, o, k)) { const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim: this.to(h, o), tg: { k, id: u.atk.id } }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q, o: [k, u.atk.id] }); } }
     let sp = h.b.sp * (h.slowT > 0 ? 1 - h.slow : 1) * (h.haste > 0 ? 1 + ITEM.boots.fast : 1) * (h.invis > 0 ? 1 + SKILLS.flick.q.fast : 1) * (h.root > 0 ? 0 : 1) * (h.hold > 0 ? .3 : 1); if (h.act) sp *= h.act.mv; if (h.hold > 0) h.hold -= dt;
     let mx = u.mx || 0, mz = u.mz || 0; const ml = hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } const k = 1 - Math.exp(-16 * dt); h.vx += (mx * sp - h.vx) * k; h.vz += (mz * sp - h.vz) * k;
@@ -234,7 +234,7 @@ export class Sim {
   /** Is a skill or a treasure about to go off that was asked for a moment ago? */
   ready(h) { const b = h.buf; return !!b && b.k !== 'use' && (b.k === 'item' ? !!h.item : h.cd[b.k] <= b.t); }
   /** Let go of a blow that has not landed yet. It costs nothing: the next one can begin at once. */
-  callOff(h) { const a = h.act; if (!a || a.k !== 'atk' || a.done) return; h.act = null; h.cd.atk = 0; this.ev('cancel', { id: h.id, k: 'atk' }); }
+  callOff(h) { const a = h.act; if (!a || a.k !== 'atk' || a.done) return; h.act = null; h.cd.atk = 0; this.ev('cancel', { id: h.id, k: 'atk', n: h.combo }); }
   /** Rolling along as a ball, or digging along under the ground: the hero steers but cannot do anything else. */
   stepRun(h, u, aim, far, dt) {
     const R = h.run, K = SKILLS[h.key][R.k === 'dig' ? 'e' : 'q'], x = h.x, z = h.z, v = K.v * (h.slowT > 0 && R.k !== 'dig' ? 1 - h.slow * .6 : 1); R.t -= dt; const turn = R.k === 'dig' ? 9 : 2.8; if (u.ax !== undefined && far > .8) R.a = wrap(R.a + clamp(wrap(aim - R.a), -turn * dt, turn * dt)); h.vx = sin(R.a) * v; h.vz = cos(R.a) * v; h.yaw = R.a;
@@ -253,7 +253,7 @@ export class Sim {
   turn(h, a, k, dt) { h.yaw = wrap(h.yaw + wrap(a - h.yaw) * (1 - Math.exp(-k * dt))); }
   stepAct(h, u, dt) {
     const a = h.act; a.t += dt; if (!a.done && a.tg) { // whoever it is meant for has to be there until it goes off
-      const o = this.find(a.tg); if (!o || a.lost || !this.may(h, o, a.tg.k) || a.tg.k === 'hero' && o.invis > 0) { h.act = null; if (a.k === 'atk') h.cd.atk = 0; else h.cd[a.k] = min(h.cd[a.k], 1); this.ev('cancel', { id: h.id, k: a.k, lost: 1 }); return; }
+      const o = this.find(a.tg); if (!o || a.lost || !this.may(h, o, a.tg.k) || a.tg.k === 'hero' && o.invis > 0) { h.act = null; if (a.k === 'atk') h.cd.atk = 0; else h.cd[a.k] = min(h.cd[a.k], 1); this.ev('cancel', { id: h.id, k: a.k, n: h.combo, lost: 1 }); return; }
     }
     if (!a.done && a.t >= a.w) { a.done = true; this.fire(h, a); } if (h.act === a && a.t >= a.d) h.act = null;
   }
@@ -261,10 +261,10 @@ export class Sim {
     const s = SKILLS[h.key][k], px = u.ax ?? h.x + sin(aim) * 5, pz = u.az ?? h.z + cos(aim) * 5; let on = null;
     if (s.type === 'unit') { const o = tg && tg.k === 'hero' && this.find(tg); if (o && this.may(h, o, 'hero') && this.sees(h, o) && this.gap(h, o, 'hero') <= s.range + 1.2) on = { k: 'hero', id: o.id }; else if (h.key !== 'flick') { this.ev('nope', { id: h.id, k }); return; } } // Flick's tongue also sticks to hedges
     h.cd[k] = s.c; h.act = { k, t: 0, w: s.w, d: s.d, mv: s.mv, aim, px, pz, tg: on }; if (h.key === 'saffi' && k === 'e' || h.key === 'rollo' && k === 'e') h.act.free = true;
-    if (h.invis > 0 && !(h.key === 'flick' && k === 'q')) this.unveil(h); h.guard = 0; this.ev('act', { id: h.id, k, aim, o: on ? ['hero', on.id] : 0 });
+    if (h.invis > 0 && !(h.key === 'flick' && k === 'q')) this.unveil(h); h.guard = 0; this.ev('act', { id: h.id, k, n: ++h.combo, aim, o: on ? ['hero', on.id] : 0 });
   }
   unveil(h) { if (h.invis > 0) { h.invis = 0; if (h.key === 'flick') h.amb = .35; this.ev('vanish', { id: h.id, on: false }); } h.reveal = max(h.reveal, 1); }
-  shot(h, o) { const s = { id: this.uid++, owner: h.id, x: h.x + sin(o.a) * .7, z: h.z + cos(o.a) * .7, vx: sin(o.a) * o.v, vz: cos(o.a) * o.v, left: o.range, r: o.rad || .28, hit: [], ...o }; this.shots.push(s); this.ev('shoot', { id: h.id, s: s.id, kind: s.kind, f: o.frost ? 1 : 0 }); return s; }
+  shot(h, o) { const s = { id: this.uid++, owner: h.id, x: h.x + sin(o.a) * .7, z: h.z + cos(o.a) * .7, vx: sin(o.a) * o.v, vz: cos(o.a) * o.v, left: o.range, r: o.rad || .28, hit: [], ...o }; this.shots.push(s); this.ev('shoot', { id: h.id, s: s.id, kind: s.kind, f: o.frost ? 1 : 0, ...(o.basic ? { c: h.combo } : {}) }); return s; }
   zone(h, kind, o) { const z = { id: this.uid++, kind, owner: h.id, x: h.x, z: h.z, t: 0, tick: 0, ...o }; this.zones.push(z); return z; }
 
   /** The moment an ordinary attack goes off. It was in range when it began, so it lands: walking away is not enough. */
@@ -274,7 +274,7 @@ export class Sim {
     const ok = this.gap(h, o, k) <= this.reach(h) + LEASH, crit = q => { const back = h.key === 'flick' && q.yaw !== undefined && abs(wrap(atan2(q.x - h.x, q.z - h.z) - q.yaw)) < 1.0; return [(A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), back || amb]; }; let n = 0; if (ok) { const [d, c] = k === 'hero' ? crit(o) : [A.dmg, false]; n++; this.deal(h, o, k, d, { crit: c }); }
     // whoever else stands right in front of him is hit too
     const R = this.reach(h), arc = e => e !== o && (hypot(e.x - h.x, e.z - h.z) < .9 + (e.r > .9 ? e.r : 0) || abs(wrap(atan2(e.x - h.x, e.z - h.z) - a.aim)) < A.arc); this.area(h.x, h.z, R, h.id, e => { if (!arc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const [d, c] = crit(e); n++; this.hurt(e, d, h, { crit: c }); });
-    this.smash(h.x, h.z, R - .05, h, A.dmg, arc, true); this.ev('swing', { id: h.id, n, aim: a.aim }); if (!ok) this.ev('miss', { id: h.id, o: [k, a.tg.id] });
+    this.smash(h.x, h.z, R - .05, h, A.dmg, arc, true); this.ev('swing', { id: h.id, n, aim: a.aim, c: h.combo }); if (!ok) this.ev('miss', { id: h.id, o: [k, a.tg.id] });
   }
   fire(h, a) {
     const S = sin(a.aim), C = cos(a.aim), key = h.key + '.' + a.k, K = SKILLS[h.key][a.k], reach = (m) => { const d = hypot(a.px - h.x, a.pz - h.z), k = d > m ? m / d : 1; return [h.x + (a.px - h.x) * k, h.z + (a.pz - h.z) * k]; };

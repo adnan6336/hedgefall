@@ -9,16 +9,16 @@ const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = (b - a)
 const MINE = new Set(['act', 'swing', 'shoot', 'cancel']); // what my own screen may announce before the room does
 
 class Mirror extends Sim {
-  constructor(o, me) { super(o); this.me = me; this.live = false; this.said = []; this.ghosts = []; this.events = []; this.guess = {}; this.lag = .15; this.slack = .1; /* begin a hair later than the room would, so the two agree */ }
-  ev(t, o) { if (this.live && MINE.has(t)) { this.said.push({ t, ...o }); if (t === 'act') this.guess[o.k] = 1.6; else if (t === 'cancel') this.guess['x' + o.k] = 1; } }
+  constructor(o, me) { super(o); this.me = me; this.live = false; this.said = []; this.ghosts = []; this.events = []; this.saidN = 0; this.swungN = 0; /* every act has a number, the same here and in the room: this is how far my screen has shown them */ this.lag = .15; this.slack = .1; /* begin a hair later than the room would, so the two agree */ }
+  ev(t, o) { if (!this.live || !MINE.has(t)) return; if (t === 'act') { if (o.n <= this.saidN) return; this.saidN = o.n; } else if (t === 'swing') { if (o.c <= this.swungN) return; this.swungN = o.c; } this.said.push({ t, ...o }); }
   /** Others are shown a moment late. For my own orders, reckon with where they are by now. */
-  where(o) { if (o.vx === undefined || o === this.heroes[this.me]) return o; const q = this.lag * .85, x = o.x + o.vx * q, z = o.z + o.vz * q; return this.free(x, z, .3) ? { x, z } : o; }
+  where(o) { if (o.vx === undefined || o === this.heroes[this.me]) return o; const q = Math.min(.3, this.lag * .85), x = o.x + o.vx * q, z = o.z + o.vz * q; return this.free(x, z, .3) ? { x, z } : o; }
   lose() {} deal() {}
   pickups() {} use() {} hurt() { return 0; } unveil(h) { h.invis = 0; } area() {} smash() {} blast() {} spill() {} stepSiege() {} burstShell(h) { h.shell = 0; if (h.act && h.act.k === 'e') h.act = null; }
   fire(h, a) { // only what carries or shows my own hero; damage is the room's business
     const k = h.key + '.' + a.k; if (a.k === 'atk') {
-      const A = h.b.atk; h.invis = 0; h.guard = 0; if (!this.live) return; if (A.melee) { this.ev('swing', { id: h.id, n: 0, aim: a.aim }); return; }
-      const o = this.find(a.tg); if (!o) return; const d = Math.max(.5, Math.hypot(o.x - h.x, o.z - h.z) - .7), v = d / (d / A.v + Math.min(.25, this.rtt || 0)), g = { id: 'g' + this.uid++, owner: h.id, kind: A.kind, x: h.x + Math.sin(a.aim) * .7, z: h.z + Math.cos(a.aim) * .7, vx: Math.sin(a.aim) * v, vz: Math.cos(a.aim) * v, v, to: a.tg, left: 1, age: 0, sid: 0 }; this.ghosts.push(g); this.ev('shoot', { id: h.id, s: g.id, kind: A.kind }); return; // it travels a little slower here, so it arrives together with the news that it has hit
+      const A = h.b.atk; h.invis = 0; h.guard = 0; if (!this.live) return; if (A.melee) { this.ev('swing', { id: h.id, n: 0, aim: a.aim, c: h.combo }); return; }
+      const o = this.find(a.tg); if (!o || this.ghosts.some(g => g.c === h.combo)) return; const d = Math.max(.5, Math.hypot(o.x - h.x, o.z - h.z) - .7), v = d / (d / A.v + Math.min(.25, this.rtt || 0)), g = { id: 'g' + this.uid++, owner: h.id, kind: A.kind, x: h.x + Math.sin(a.aim) * .7, z: h.z + Math.cos(a.aim) * .7, vx: Math.sin(a.aim) * v, vz: Math.cos(a.aim) * v, v, to: a.tg, left: 1, age: 0, sid: 0, c: h.combo }; this.ghosts.push(g); this.ev('shoot', { id: h.id, s: g.id, kind: A.kind }); return; // it travels a little slower here, so it arrives together with the news that it has hit
     }
     if (k === 'gnomon.q') this.skip(h, a); else if (k === 'tatters.e') this.leap(h, a.aim); else if (k === 'fathom.q') h.hold = .5; else if (k === 'flick.e') h.hold = .3; else if (k === 'fathom.e') h.bub = SKILLS.fathom.e.t; else if (k === 'neva.r') { h.winter = SKILLS.neva.r.t; h.cd.atk = 0; } else if (k === 'flick.q') h.invis = SKILLS.flick.q.t; else if (k === 'flick.r') h.act = { k: 'cuts', t: 0, w: 9, d: 1.6, mv: 0, aim: a.aim, done: true }; 
     else if (k === 'rollo.q') { h.act = null; this.roll(h, a.aim); } else if (k === 'rollo.e') h.shell = SKILLS.rollo.e.t; else if (k === 'rollo.r') { const K = SKILLS.rollo.r, d = Math.hypot(a.px - h.x, a.pz - h.z), q = d > K.range ? K.range / d : 1; this.hop(h, h.x + (a.px - h.x) * q, h.z + (a.pz - h.z) * q, K.air); h.untouch = K.air * .8; } else if (k === 'digby.e') { h.act = null; this.dig(h, a.aim); } else if (k === 'saffi.e') h.spin = SKILLS.saffi.e.t;
@@ -33,7 +33,7 @@ class Mirror extends Sim {
 export class Online {
   constructor(net, m, app) {
     this.net = net; this.app = app; this.me = m.me; this.S = new Mirror({ seed: 1, mode: m.b.mode, length: m.b.len, goal: m.b.goal, wipes: m.b.need, heroes: m.w.map(w => ({ key: w.key, name: w.name, bot: w.bot, team: w.team })) }, m.me);
-    this.snaps = []; this.seq = 1 + Math.floor(performance.now() * .06); this.pend = []; this.out = []; this.due = []; this.off = []; this.delay = .1; this.rt = null; this.acked = 0; this.quiet = 0; this.stat = { fix: 0 }; this.aimed = new Set(); /* shots on their way to me */ this.base = performance.now() / 1000 - m.b.T / 1000;
+    this.snaps = []; this.seq = 1 + Math.floor(performance.now() * .06); this.pend = []; this.out = []; this.due = []; this.off = []; this.delay = .1; this.rt = null; this.acked = 0; this.quiet = 0; this.stat = { fix: 0 }; this.late = []; this.ahead = 0; this.aimed = new Set(); /* shots on their way to me */ this.base = performance.now() / 1000 - m.b.T / 1000;
     const S = this.S; S.drops = m.b.dn.map(dropIn); this.adopt(m.b); m.b.h.forEach((a, i) => heroIn(S.heroes[i], a, true)); S.t = m.b.T / 1000; this.latest = { ...m.b, at: performance.now() / 1000 }; meIn(S.heroes[this.me], m.my); S.heroes[this.me].ox = S.heroes[this.me].oz = 0;
   }
   names(w) { w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; }); }
@@ -47,25 +47,27 @@ export class Online {
   server() { return performance.now() / 1000 - this.base; } // the room's clock, as best we know
 
   tick(u) { // 60 times a second
-    const S = this.S, h = S.heroes[this.me], dt = TICK; S.said = []; for (const k in S.guess) if ((S.guess[k] -= dt) <= 0) delete S.guess[k];
+    const S = this.S, h = S.heroes[this.me], dt = TICK; S.said = [];
     // 1. correct my hero with the newest report, then replay what the room had not seen yet
     if (this.fresh) { this.fresh = false; this.correct(h); } S.now = this.server();
     // 2. this tick's hands: shown now, sent in a moment
     const a = packIn(u), v = readIn(a); this.seq++; this.pend.push([this.seq, v]); if (this.pend.length > 90) this.pend.shift(); this.out.push(a); const hot = v.q || v.e || v.r || v.item || v.use || v.cmd || v.hit && !this.wasHit; this.wasHit = v.hit; if (hot || this.out.length >= 3) this.flush();
     this.app.view.snap(); if (!this.driven(h) && !S.over) { S.live = true; S.rtt = (this.net.rtt || 0) / 1000; S.mine(v, dt, this.app.orders); S.live = false; }
-    const k = Math.exp(-11 * dt); h.ox *= k; h.oz *= k;
+    const k = Math.exp(-(11 - 6 * Math.min(1, Math.max(0, S.rtt - .12) * 4)) * dt); h.ox *= k; h.oz *= k; // the longer the line, the softer the corrections
     // 3. everyone else, a moment ago
-    const ev = [...S.said]; this.world(dt, ev); for (const e of this.due) this.own(e, ev); this.due = []; this.fly(dt); return ev;
+    const ev = [...this.late, ...S.said]; this.late = []; this.world(dt, ev); for (const e of this.due) this.own(e, ev); this.due = []; this.fly(dt); return ev;
   }
   flush() { if (!this.out.length) return; this.net.send({ t: 'i', n: this.seq - this.out.length + 1, u: this.out }); this.out = []; }
   correct(h) {
     const S = this.S, b = this.latest, x = h.x, z = h.z, was = this.driven(h); heroIn(h, b.h[this.me], false); meIn(h, b.my); if (b.my[15]) this.app.orders.take(b.my[15]); S.lag = Math.min(.5, Math.max(0, b.T / 1000 + this.pend.length * TICK - (this.rt ?? b.T / 1000))); this.acked = b.a; while (this.pend.length && this.pend[0][0] <= b.a) this.pend.shift();
     if (!this.driven(h)) for (const [, u] of this.pend) { S.mine(u, TICK, this.app.orders); }
+    // an act that the room began before I did, or one that only came up while replaying, still has to be seen; one that never happened does not count
+    if (h.combo >= S.saidN) this.ahead = 0; else if (++this.ahead > 5) { this.ahead = 0; S.saidN = h.combo; S.swungN = Math.min(S.swungN, h.combo); } if (h.combo > S.saidN) { S.saidN = h.combo; const c = h.act; if (c && !c.done && c.k !== 'cuts') this.late.push({ t: 'act', id: h.id, k: c.k, n: h.combo, wind: Math.max(.05, c.w - c.t), item: c.item, aim: c.aim }); }
     const ex = x - h.x + h.ox, ez = z - h.z + h.oz, d = Math.hypot(ex, ez); this.stat.fix = Math.max(this.stat.fix * .98, Math.hypot(x - h.x, z - h.z)); if (d < 2.6 || was && d < 3.5) { h.ox = ex; h.oz = ez; } else h.ox = h.oz = 0;
   }
   own(e, ev) { // something I did or that happened to me
-    const S = this.S; if (e.t === 'act') { if (S.guess[e.k]) return; } else if (e.t === 'cancel') { if (S.guess['x' + e.k]) return; } else if (e.t === 'swing') { if (!e.n) return; e = { ...e, t: 'landed' }; }
-    else if (e.t === 'shoot' && !e.f && e.kind === S.heroes[this.me].b.atk.kind) { const g = S.ghosts.find(q => !q.sid); if (g) { g.sid = e.s; return; } } else if (e.t === 'shotend') { const g = S.ghosts.find(q => q.sid === e.s); if (g) S.ghosts.splice(S.ghosts.indexOf(g), 1); this.aimed.delete(e.s); } else if (e.t === 'miss' && e.s) { const g = S.ghosts.find(q => q.sid === e.s); if (g) g.to = null; }
+    const S = this.S; if (e.t === 'act') { if (e.n <= S.saidN) return; S.saidN = e.n; } else if (e.t === 'cancel') { if (e.n < S.saidN) return; } else if (e.t === 'swing') { if (e.c <= S.swungN) { if (!e.n) return; e = { ...e, t: 'landed' }; } else S.swungN = e.c; }
+    else if (e.t === 'shoot' && !e.f && e.kind === S.heroes[this.me].b.atk.kind) { const g = S.ghosts.find(q => !q.sid && q.c === e.c); S.ghosts = S.ghosts.filter(q => q.sid || q.c >= e.c); if (g) { g.sid = e.s; return; } } else if (e.t === 'shotend') { const g = S.ghosts.find(q => q.sid === e.s); if (g) S.ghosts.splice(S.ghosts.indexOf(g), 1); this.aimed.delete(e.s); } else if (e.t === 'miss' && e.s) { const g = S.ghosts.find(q => q.sid === e.s); if (g) g.to = null; }
     ev.push(e);
   }
   adopt(b) { // the slow-changing things, exactly as reported
