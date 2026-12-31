@@ -52,14 +52,14 @@ export class Orders {
   /** On a charge or on guard: whom to fight next, or null. On guard it is whoever is inside the region or within reach. Only what he can walk up to in a straight line, so nobody lures him round a hedge. */
   scan(h, foes) {
     const G = this.goal, reach = this.S.reach(h), R = Math.max(reach + 1.5, 7.5); let b = null, bs = 1e9;
-    for (const f of foes) { const w = KEEN[f.k]; if (w === undefined || f.k === 'tower' && f.w > 9) continue; const d = Math.hypot(f.x - h.x, f.z - h.z) - (f.r || .5); if (d + w >= bs || (G.done ? d > reach && Math.hypot(f.x - G.x, f.z - G.z) - (f.r || .5) > GUARD.r : d > (f.k === 'mob' ? 4.5 : R)) || !this.S.los(h.x, h.z, f.x, f.z)) continue; bs = d + w; b = f; b.d = d; }
+    for (const f of foes) { const w = KEEN[f.k]; if (w === undefined || f.k === 'tower' && f.w > 9) continue; const d = Math.hypot(f.x - h.x, f.z - h.z) - (f.r || .5); if (d + w >= bs || (G.done ? d > this.S.reach(h, f, f.k) && Math.hypot(f.x - G.x, f.z - G.z) - (f.r || .5) > GUARD.r : d > (f.k === 'mob' ? 4.5 : R)) || !this.S.los(h.x, h.z, f.x, f.z)) continue; bs = d + w; b = f; b.d = d; }
     return b;
   }
   /** What the hero does this moment. steer: the player is moving by hand. */
   step(h, dt, steer) {
     const S = this.S; h.ai.pt = (h.ai.pt || 0) - dt; // lets the path be worked out again as we go
     if (h.dead > 0) { this.clear(); return null; } if (steer) { this.goal = null; if (this.foe?.auto) this.foe = null; }
-    const G = this.goal; if (G?.atk && (this.look -= dt) <= 0) { this.look = .15; const b = this.scan(h, S.foesOf(h)), F = this.foe, o = S.find(F), R = S.reach(h), far = o && S.gap(h, o, F.k) > R; if (b && (!o || b.k === 'hero' && F.k !== 'hero' || far && b.d < R)) { this.foe = { k: b.k, id: b.id, auto: true }; this.lost = 0; this.last = null; } }
+    const G = this.goal; if (G?.atk && (this.look -= dt) <= 0) { this.look = .15; const b = this.scan(h, S.foesOf(h)), F = this.foe, o = S.find(F), R = S.reach(h), far = o && S.gap(h, o, F.k) > S.reach(h, o, F.k); if (b && (!o || b.k === 'hero' && F.k !== 'hero' || far && b.d < R)) { this.foe = { k: b.k, id: b.id, auto: true }; this.lost = 0; this.last = null; } }
     if (this.foe) { const u = this.fight(h, dt, steer); if (u) { this.fresh(); return u; } }
     return this.goal ? this.head(h, dt) : null;
   }
@@ -68,7 +68,7 @@ export class Orders {
   fight(h, dt, steer) {
     const S = this.S, G = this.goal, F = this.foe, o = S.find(F); if (!o) return this.after(h, true);
     const hero = F.k === 'hero', seen = S.may(h, o, F.k) && (!hero || S.sees(h, o)); if (seen) { this.lost = 0; const p = S.where(o); this.last = { x: p.x, z: p.z }; } else if ((this.lost += dt) > .7 || !this.last) return this.after(h, !S.may(h, o, F.k)); // somebody under the ground is still there, only out of reach
-    const { x, z } = this.last, d = Math.hypot(x - h.x, z - h.z) - S.size(o, F.k), reach = S.reach(h), hold = h.b.atk.melee ? reach - .3 : reach * .94, clear = S.los(h.x, h.z, x, z);
+    const { x, z } = this.last, d = Math.hypot(x - h.x, z - h.z) - S.size(o, F.k), reach = S.reach(h, o, F.k), hold = h.b.atk.melee ? reach - .3 : reach * .94, clear = S.los(h.x, h.z, x, z);
     if ((steer || F.stay) && d > reach + (F.stay ? 3 : 7)) { this.foe = null; return null; } // walked away from it
     if (F.auto && (d > Math.max(reach, 7.5) + 4 || G?.done && d > reach && Math.hypot(x - G.x, z - G.z) > GUARD.r + GUARD.leash)) { this.foe = null; return null; } // not worth leaving my way for
     const u = { look: seen && clear && d < reach + 2.5 ? { x, z } : null, atk: seen ? { k: F.k, id: F.id } : null, mx: 0, mz: 0 }; // whether it is in range is for the rules to say

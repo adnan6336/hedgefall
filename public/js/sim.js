@@ -91,11 +91,12 @@ export class Sim {
   where(o) { return o; }
   /** From the middle of a hero to the edge of a target: this is what an attack range is compared with. */
   gap(h, o, k) { const p = this.where(o); return hypot(p.x - h.x, p.z - h.z) - this.size(o, k); }
-  reach(h) { const A = h.b.atk; return A.range || A.melee * (h.giant > 0 ? 1.3 : 1); }
+  /** How far his attack goes, up to the edge of o. A tower strikes further than anybody shoots, so for a tower everybody has to step into its ring. */
+  reach(h, o, k) { const A = h.b.atk, R = A.range || A.melee * (h.giant > 0 ? 1.3 : 1); return k === 'tower' ? min(R, SIEGE.range - SIEGE.step - o.r) : R; }
   /** Is this something that h may hit at all? */
   may(h, o, k) { return k === 'hero' ? o.team !== h.team && this.target(o) : k === 'troop' || k === 'tower' ? o.team !== h.team : k === 'decoy' ? this.heroes[o.owner].team !== h.team : true; }
   /** In range, with nothing in between: only now does an attack begin. */
-  within(h, o, k) { const p = this.where(o); return this.gap(h, o, k) <= this.reach(h) - this.slack && this.los(h.x, h.z, p.x, p.z); }
+  within(h, o, k) { const p = this.where(o); return this.gap(h, o, k) <= this.reach(h, o, k) - this.slack && this.los(h.x, h.z, p.x, p.z); }
   slack = 0; early = []; // early: what happened between two ticks
   /** How far a skill or treasure reaches that is aimed at somebody, or 0 when it is aimed in another way. */
   unit(h, k) { return k === 'item' ? h.item && AIM[h.item] === 'unit' ? ITEM[h.item].range : 0 : SKILLS[h.key][k].type === 'unit' ? SKILLS[h.key][k].range : 0; }
@@ -222,8 +223,8 @@ export class Sim {
     if (h.run) return this.stepRun(h, u, aim, hypot(ax, az), dt);
     for (const k of ['q', 'e', 'r', 'item', 'use']) if (u[k]) { if (!OPENS[k] || this.can(h, k)) h.buf = { k, t: .28, tg: u.tg || null }; } if (h.buf) { h.buf.t -= dt; if (h.buf.t <= 0) h.buf = null; }
     if (u.drop || h.buf && this.ready(h)) this.callOff(h); // walking off, or a skill, comes before a blow that has not landed yet
-    if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { const tg = h.buf.tg; h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item, at: tg }; this.ev('act', { id: h.id, k: 'item', n: ++h.combo, item: h.item }); } } else if (h.cd[k] <= 0) { const tg = h.buf.tg; h.buf = null; this.cast(h, k, aim, u, tg); } }
-    if (u.atk && !h.act && h.cd.atk <= 0 && !this.ready(h)) { const o = this.find(u.atk), k = u.atk.k; if (o && this.may(h, o, k) && !(k === 'hero' && !this.sees(h, o)) && this.within(h, o, k)) { const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim: this.to(h, o), tg: { k, id: u.atk.id } }; h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q, o: [k, u.atk.id] }); } }
+    if (h.buf && !this.busy(h)) { const k = h.buf.k; if (k === 'use') { h.buf = null; this.use(h); } else if (k === 'item') { if (h.item) { const tg = h.buf.tg; h.buf = null; h.act = { k: 'item', t: 0, w: .2, d: .42, mv: .7, aim, px: u.ax ?? h.x, pz: u.az ?? h.z, item: h.item, at: tg }; this.enter(h); this.ev('act', { id: h.id, k: 'item', n: ++h.combo, item: h.item }); } } else if (h.cd[k] <= 0) { const tg = h.buf.tg; h.buf = null; this.cast(h, k, aim, u, tg); } }
+    if (u.atk && !h.act && h.cd.atk <= 0 && !this.ready(h)) { const o = this.find(u.atk), k = u.atk.k; if (o && this.may(h, o, k) && !(k === 'hero' && !this.sees(h, o)) && this.within(h, o, k)) { const A = h.b.atk, q = h.winter > 0 ? .5 : 1; h.act = { k: 'atk', t: 0, w: A.wind * q, d: A.wind * q + (A.melee ? .16 : .10), mv: h.b.mv, aim: this.to(h, o), tg: { k, id: u.atk.id } }; this.enter(h); h.cd.atk = A.cd; h.combo++; this.ev('act', { id: h.id, k: 'atk', n: h.combo, wind: A.wind * q, o: [k, u.atk.id] }); } }
     let sp = h.b.sp * (h.slowT > 0 ? 1 - h.slow : 1) * (h.haste > 0 ? 1 + ITEM.boots.fast : 1) * (h.invis > 0 ? 1 + SKILLS.flick.q.fast : 1) * (h.root > 0 ? 0 : 1) * (h.hold > 0 ? .3 : 1); if (h.act) sp *= h.act.mv; if (h.hold > 0) h.hold -= dt;
     let mx = u.mx || 0, mz = u.mz || 0; const ml = hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; } const k = 1 - Math.exp(-16 * dt); h.vx += (mx * sp - h.vx) * k; h.vz += (mz * sp - h.vz) * k;
     if (h.act && h.act.aim !== undefined) { const o = h.act.tg && !h.act.done && this.find(h.act.tg); if (o) h.act.aim = this.to(h, o); if (h.act.free) this.turn(h, ml > .1 ? atan2(mx, mz) : h.yaw, 16, dt); else this.turn(h, h.act.aim, 26, dt); } else this.turn(h, u.look ? atan2(u.look.x - h.x, u.look.z - h.z) : ml > .1 ? atan2(mx, mz) : h.yaw, 16, dt);
@@ -260,7 +261,7 @@ export class Sim {
   cast(h, k, aim, u, tg) {
     const s = SKILLS[h.key][k], px = u.ax ?? h.x + sin(aim) * 5, pz = u.az ?? h.z + cos(aim) * 5; let on = null;
     if (s.type === 'unit') { const o = tg && tg.k === 'hero' && this.find(tg); if (o && this.may(h, o, 'hero') && this.sees(h, o) && this.gap(h, o, 'hero') <= s.range + 1.2) on = { k: 'hero', id: o.id }; else if (h.key !== 'flick') { this.ev('nope', { id: h.id, k }); return; } } // Flick's tongue also sticks to hedges
-    h.cd[k] = s.c; h.act = { k, t: 0, w: s.w, d: s.d, mv: s.mv, aim, px, pz, tg: on }; if (h.key === 'saffi' && k === 'e' || h.key === 'rollo' && k === 'e') h.act.free = true;
+    h.cd[k] = s.c; h.act = { k, t: 0, w: s.w, d: s.d, mv: s.mv, aim, px, pz, tg: on }; this.enter(h); if (h.key === 'saffi' && k === 'e' || h.key === 'rollo' && k === 'e') h.act.free = true;
     if (h.invis > 0 && !(h.key === 'flick' && k === 'q')) this.unveil(h); h.guard = 0; this.ev('act', { id: h.id, k, n: ++h.combo, aim, o: on ? ['hero', on.id] : 0 });
   }
   unveil(h) { if (h.invis > 0) { h.invis = 0; if (h.key === 'flick') h.amb = .35; this.ev('vanish', { id: h.id, on: false }); } h.reveal = max(h.reveal, 1); }
@@ -271,7 +272,7 @@ export class Sim {
   strike(h, a) {
     const A = h.b.atk, o = this.find(a.tg), k = a.tg.k, amb = h.key === 'flick' && (h.invis > 0 || h.amb > 0); this.unveil(h); h.guard = 0; if (!o) return;
     if (!A.melee) { this.shot(h, { kind: A.kind, a: this.to(h, o), v: A.v, range: A.range, dmg: A.dmg, basic: true, to: { ...a.tg }, pierce: h.winter > 0, slow: h.winter > 0 ? SKILLS.neva.r.slow : 0 }); return; }
-    const ok = this.gap(h, o, k) <= this.reach(h) + LEASH, crit = q => { const back = h.key === 'flick' && q.yaw !== undefined && abs(wrap(atan2(q.x - h.x, q.z - h.z) - q.yaw)) < 1.0; return [(A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), back || amb]; }; let n = 0; if (ok) { const [d, c] = k === 'hero' ? crit(o) : [A.dmg, false]; n++; this.deal(h, o, k, d, { crit: c }); if (this.mode === 'drill') this.ev('land', { id: h.id }); }
+    const ok = this.gap(h, o, k) <= this.reach(h, o, k) + LEASH, crit = q => { const back = h.key === 'flick' && q.yaw !== undefined && abs(wrap(atan2(q.x - h.x, q.z - h.z) - q.yaw)) < 1.0; return [(A.dmg + (amb ? SKILLS.flick.q.dmg : 0)) * (back ? 1.2 : 1), back || amb]; }; let n = 0; if (ok) { const [d, c] = k === 'hero' ? crit(o) : [A.dmg, false]; n++; this.deal(h, o, k, d, { crit: c }); if (this.mode === 'drill') this.ev('land', { id: h.id }); }
     // whoever else stands right in front of him is hit too
     const R = this.reach(h), arc = e => e !== o && (hypot(e.x - h.x, e.z - h.z) < .9 + (e.r > .9 ? e.r : 0) || abs(wrap(atan2(e.x - h.x, e.z - h.z) - a.aim)) < A.arc); this.area(h.x, h.z, R, h.id, e => { if (!arc(e) || !this.los(h.x, h.z, e.x, e.z)) return; const [d, c] = crit(e); n++; this.hurt(e, d, h, { crit: c }); });
     this.smash(h.x, h.z, R - .05, h, A.dmg, arc, true); this.ev('swing', { id: h.id, n, aim: a.aim, c: h.combo }); if (!ok) this.ev('miss', { id: h.id, o: [k, a.tg.id] });
@@ -478,8 +479,15 @@ export class Sim {
   hurtTroop(t, dmg, src) {
     if (t.hp <= 0) return; dmg = round(dmg); t.hp -= dmg; if (src) this.ev('trhurt', { i: t.id, amt: dmg, x: t.x, z: t.z, src: src.id }); if (t.hp > 0) return; this.ev('trdie', { i: t.id, x: t.x, z: t.z, by: src ? src.id : -1 }); for (const h of this.heroes) { const n = (h === src ? XP.soldier : 0) + (h.team !== t.team && h.dead <= 0 && dist(h, t) < SIEGE.near ? XP.near : 0); if (n) this.gain(h, n); }
   }
+  /** Does this tower strike as far as o? */
+  ringed(t, o) { return dist(o, t) < SIEGE.range + o.r; }
+  /** Remember whose rings he stood in when he attacked or used something: what is on its way still counts after a step back. */
+  enter(h) { if (this.towers.length) h.into = { t: this.t, L: this.towers.filter(t => t.alive && this.ringed(t, h)).map(t => t.id) }; }
+  /** Only somebody the tower can strike back at may hurt it. */
+  faces(h, t) { return h.dead <= 0 && this.ringed(t, h) || !!h.into && h.into.t > this.t - 3 && h.into.L.includes(t.id); }
   hurtTower(t, dmg, src) {
-    if (!t.alive || this.over) return; if (!this.open(t)) { if (!(t.no > this.t)) { t.no = this.t + 1.2; this.ev('shut', { i: t.id, id: src ? src.id : -1 }); } return; } t.hp -= dmg; t.sore = this.t; this.ev('twhurt', { i: t.id, amt: round(dmg), src: src ? src.id : -1 }); if (src) src.aggr = 1; if (t.hp > 0) return;
+    if (!t.alive || this.over) return; if (!this.open(t)) { if (!(t.no > this.t)) { t.no = this.t + 1.2; this.ev('shut', { i: t.id, id: src ? src.id : -1 }); } return; }
+    if (src && !this.faces(src, t)) { if (!(src.told > this.t)) { src.told = this.t + 6; this.ev('shut', { i: t.id, id: src.id, far: 1 }); } return; } t.hp -= dmg; t.sore = this.t; this.ev('twhurt', { i: t.id, amt: round(dmg), src: src ? src.id : -1 }); if (src) { src.aggr = 1; src.reveal = max(src.reveal, 1.2); } if (t.hp > 0) return;
     t.hp = 0; t.alive = false; this.ev('twdown', { i: t.id, x: t.x, z: t.z, team: t.team, tier: t.tier, by: src ? src.id : -1 }); for (const h of this.heroes) if (h.team !== t.team) this.gain(h, XP.tower); if (t.tier === 2) this.finish(1 - t.team);
   }
   bolt(from, to, k, dmg, v) { const T = max(.08, hypot(to.x - from.x, to.z - from.z) / v); this.bolts.push({ t: T, k, to, dmg, team: from.team }); return T; }
@@ -500,7 +508,7 @@ export class Sim {
     if (go) { const dx = tx - t.x, dz = tz - t.z, d = hypot(dx, dz) || 1, sp = B.sp * (t.slowT > 0 ? 1 - t.slow : 1), x = t.x, z = t.z; if (d > .1) this.move(t, dx / d * sp * dt, dz / d * sp * dt, t.r); t.vx = (t.x - x) / dt; t.vz = (t.z - z) / dt; t.yaw = wrap(t.yaw + wrap(atan2(dx, dz) - t.yaw) * min(1, 8 * dt)); t.hop += dt * 2.2; } else t.vx = t.vz = 0;
   }
   stepTower(t, dt) {
-    if (t.tier === 2) return; t.cd -= dt; const R = SIEGE.range, ok = o => o && dist(o, t) < R + o.r, hero = o => o.team !== t.team && this.target(o) && this.sees(t, o) && ok(o); if (t.cd > 0) return;
+    t.cd -= dt; const R = SIEGE.range, ok = o => o && this.ringed(t, o), hero = o => o.team !== t.team && this.target(o) && this.sees(t, o) && ok(o); if (t.cd > 0) return;
     // whoever attacks our heroes here comes first, then soldiers, then any hero
     let b = null; for (const o of this.heroes) if (hero(o) && o.aggr > 0 && this.heroes.some(q => q.team === t.team && q.dead <= 0 && q.by === o.id && q.byT > 6 && dist(q, t) < R + 3)) { b = { o, k: 'hero' }; break; }
     if (!b && t.on && t.on.k !== 'hero' && !(t.on.o.hp <= 0 || t.on.o.gone) && ok(t.on.o)) b = t.on; if (!b) { let bd = 1e9; for (const o of this.troops) if (o.team !== t.team && o.hp > 0 && ok(o) && dist(o, t) < bd) { bd = dist(o, t); b = { o, k: 'troop' }; } } if (!b) for (const o of this.decoys) if (!o.gone && this.heroes[o.owner].team !== t.team && ok(o)) { b = { o, k: 'decoy' }; break; } if (!b) { let bd = 1e9; for (const o of this.heroes) if (hero(o) && dist(o, t) < bd) { bd = dist(o, t); b = { o, k: 'hero' }; } }

@@ -85,6 +85,10 @@ three.js (in `public/vendor`) is included under the MIT licence. All sounds and 
 
 An attack begins only when the target is inside the hero's range (`atk.melee` or `atk.range`), and then it lands: a blow reaches `LEASH` further, a shot follows. Only `lose` in `sim.js` gets somebody out of it (leap, push, swap, hiding, going underground), or ice and spinning blades in the way. `type` in `SKILLS` says how a skill is aimed: `unit`, `line`, `area`, `place`, `dir` or `self`.
 
+## Towers
+
+A tower or a Heart strikes `SIEGE.range` far (in `rules.js`), which is the ring on the ground. Nobody hurts it from where it cannot strike back: for a tower everybody's attack reaches only to `SIEGE.step` inside the ring (`reach` in `sim.js`), and skills and treasures count only when they were used from inside it (`enter` and `faces`). `node tools/tower.mjs` checks this with every hero, skill and treasure from every distance.
+
 ## Sounds and music
 
 The sounds are recordings of real things: blades, bows, a rifle, chains, water, stone, wood, leaves, birds. `tools/sfx/recipe.py` says how each sound is cut and layered, `python3 tools/sfx/build.py <folder with the recordings>` makes `public/sfx/bank.mp3` and `public/js/bank.js`. A sound that repeats has several takes and changes a little in pitch.

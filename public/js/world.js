@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Model, hex, mixc, dim } from './mesh.js';
 import { SUN } from './rig.js';
-import { getMap, isWall, CELL, HEDGE_H } from './map.js';
+import { getMap, isWall, CELL, HEDGE_H } from './map.js'; import { SIEGE } from './rules.js';
 
 let M = getMap('maze'), WX = 0, WZ = 0; // the garden being built right now, and how much ground its light map covers
 const use = map => { M = map; WX = M.hw * 2 + 8; WZ = M.hh * 2 + 8; }; use(M);
@@ -114,7 +114,7 @@ export async function buildWorld(tick, map = getMap('maze'), right = false) { //
     const m = new Model(); m.soft = 0; const ring = (r0, r1, n, c0, c1, y) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + .02, b = (i + 1) / n * 6.2832 - .02, v = [[r0, a], [r0, b], [r1, b], [r1, a]].map(([r, t]) => m.vert(Math.cos(t) * r, y, Math.sin(t) * r)); m.quad(v[0], v[1], v[2], v[3], { col: i % 2 ? c0 : c1 }); } };
     ring(1.3, 2.5, 16, 0xf0a98a, 0xffdcae, .022); ring(2.6, 2.95, 32, 0x6cc7bd, 0x8fdccc, .022); ring(5.6, 5.95, 48, 0xf0a98a, 0xffd3a4, .022); put(m, gm);
   } else { // where each tower can reach: a ring of darker stones, one mesh each, so it can go with the tower
-    g.rings = []; for (const t of M.towers) if (t.tier < 2) { const m = new Model(); m.soft = 0; const n = 40, R = 8.2, c = mine(t.x) ? 0x5d92d6 : 0xd9705f; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + .085, v = [[R, a], [R, b], [R + .16, b], [R + .16, a]].map(([r, q]) => [t.x + Math.cos(q) * r, t.z + Math.sin(q) * r]); if (v.every(([x, z]) => M.in(M.row(z), M.col(x)) && heightAt(x, z) < .1 && M.at(M.row(z), M.col(x)) !== '~')) { const q = v.map(([x, z]) => m.vert(x, .024, z)); m.quad(q[0], q[1], q[2], q[3], { col: c }); } } put(m, gm); g.rings.push(g.children[g.children.length - 1]); } else g.rings.push(null);
+    g.rings = []; for (const t of M.towers) { const m = new Model(); m.soft = 0; const n = 44, R = SIEGE.range, c = mine(t.x) ? 0x5d92d6 : 0xd9705f; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = a + .085, v = [[R, a], [R, b], [R + .16, b], [R + .16, a]].map(([r, q]) => [t.x + Math.cos(q) * r, t.z + Math.sin(q) * r]); if (v.every(([x, z]) => M.in(M.row(z), M.col(x)) && heightAt(x, z) < .1 && M.at(M.row(z), M.col(x)) !== '~')) { const q = v.map(([x, z]) => m.vert(x, .024, z)); m.quad(q[0], q[1], q[2], q[3], { col: c }); } } put(m, gm); g.rings.push(g.children[g.children.length - 1]); }
   }
   { // canals: stone kerbs and lily pads
     const m = new Model(), w = []; for (const s of M.spots['~']) { w.push(s); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (M.at(s.r + b, s.c + a) !== '~') { m.paint(PAL.stone, { soft: .2 }); for (const k of [-.5, .5]) { const px = s.x + a * .95 + b * k, pz = s.z + b * .95 + a * k; m.at([px, .02, pz], [0, (rnd(px, pz) - .5) * 5, 0], null, () => m.box([0, 0, 0], a ? [.26, .22, .97] : [.97, .22, .26], { b: .05 })); } } if (rnd(s.x, s.z, 4) > .3) { const x = s.x + (rnd(s.x, s.z, 1) - .5) * .9, z = s.z + (rnd(s.x, s.z, 2) - .5) * .9; m.paint(0x6fce7a, { soft: .1 }); m.at([x, -.06, z], [0, rnd(x, z) * 360, 0], null, () => { const c = m.vert(0, 0, 0), V = []; for (let i = 0; i <= 9; i++) { const t = .3 + i / 9 * 5.7; V.push(m.vert(Math.cos(t) * .32, .01, Math.sin(t) * .32)); } for (let i = 0; i < 9; i++) m.tri(c, V[i + 1], V[i]); }); if (rnd(x, z, 3) > .5) flower(m, [x, 0, z], 5, 0xffa9c8, .16); } }

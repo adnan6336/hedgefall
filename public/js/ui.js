@@ -78,7 +78,7 @@ export class UI {
     else if (e.t === 'twdown') { const mine = e.team === me.team; this.toast(e.tier === 2 ? mine ? 'Your Heart is broken' : 'Their Heart is broken' : mine ? 'You lost a tower' : 'Tower destroyed', e.tier === 1 ? mine ? 'Guard the Heart!' : 'Their Heart is open now' : '', mine ? 'bad' : 'good'); this.feedAdd(`<i style="--c:${mine ? '#ff8a80' : '#7cc4ff'}">${e.tier === 2 ? 'Heart' : 'Tower'} down</i>`); }
     else if (e.t === 'nope' && e.id === this.me) this.say(app.input.armed || e.k ? 'Point at a hero' : 'Nobody in reach');
     else if (e.t === 'miss' && (e.id === this.me || this.app.drill)) { /* shown in the practice arena */ }
-    else if (e.t === 'shut' && e.id === this.me) this.toast('Protected', S.towers[e.i].tier === 2 ? 'Destroy one of the inner towers first' : 'Destroy the outer tower in this lane first', '');
+    else if (e.t === 'shut' && e.id === this.me) e.far ? this.toast('Too far away', `Step into the ring to hurt the ${S.towers[e.i].tier === 2 ? 'Heart' : 'tower'}`, '') : this.toast('Protected', S.towers[e.i].tier === 2 ? 'Destroy one of the inner towers first' : 'Destroy the outer tower in this lane first', '');
   }
   frame(dt, view) {
     const S = this.sim, me = S.heroes[this.me], p = this.tmp ||= {}, over = S.last ? S.t - S.len : 0, T = Math.max(0, S.last ? S.rule.end - over : S.len - S.t); set($('#clock'), 'text', `${T / 60 | 0}:${String(T % 60 | 0).padStart(2, '0')}`); set($('#clock'), '.low', T < 30 || !!S.last);
