@@ -1,6 +1,6 @@
 // Skeleton solver and animator: walk cycle with planted feet (leg IK), hand targets (arm IK),
 // keyframed action clips layered on top, and spring chains for tails, braids, coats and scarves.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { addSpark } from './spark.js';
 
 const { Vector3: V3, Quaternion: Q4, Euler, Matrix4 } = THREE;
 export const CH = ['hp', 'hr', 'sr', 'cr', 'nr', 'dr', 'rp', 'rr', 'lp', 'lr', 'fl', 'fr', 'tl', 'tr', 'a', 'b'];
@@ -238,5 +238,5 @@ export function buildSkinned(spec, anim) {
   const inv = anim.bind.map(b => new Matrix4().makeTranslation(-b.x, -b.y, -b.z)), sk = new THREE.Skeleton(anim.three, inv);
   mesh.bind(sk, new Matrix4()); mesh.frustumCulled = false;
   const sh = new THREE.SkinnedMesh(geo, shadowMaterial()); sh.bind(sk, new Matrix4()); sh.frustumCulled = false; sh.renderOrder = 2; root.add(sh); mesh.renderOrder = 5;
-  return { root, mesh, shadow: sh, mat: mesh.material };
+  return { root, mesh, shadow: sh, mat: mesh.material, spark: spec.spark ? addSpark(anim, mesh.material, spec.spark) : null };
 }

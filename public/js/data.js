@@ -3,7 +3,7 @@ import { ORDER, HEROES, SKILLS, ITEM as IT, OPENS, GROW, AIM } from './rules.js'
 export { ORDER };
 const I = (s) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`, F = 'fill="currentColor" stroke="none"';
 export const INFO = {
-  gnomon: { name: 'Gnomon', role: 'Brawler', line: 'A walking sundial. Slow, heavy, and never late.', color: '#ff8a5c', ink: '#5a1f1a', stats: [4, 4, 2], skills: {
+  gnomon: { name: 'Gnomon', role: 'Brawler', line: 'A warrior of time. His hammer is never without lightning.', color: '#ff8a5c', ink: '#5a1f1a', stats: [4, 4, 2], skills: {
     q: ['Skip a Beat', 'Jump to a spot, even over a hedge, and win back most of the damage you just took.', I('<path d="M8 14l10 10L8 34M22 14l10 10-10 10"/><path d="M40 12v24"/>')],
     e: ['Second Hand', 'A clock hand sweeps full circle around you. Everyone it touches is hurt and slowed.', I('<circle cx="24" cy="24" r="17"/><path d="M24 24V11M24 24l8 5"/>')],
     r: ['Stopped Clock', 'Time stops in a bubble around you. Only you and your team can move inside.', I('<path d="M6 38a18 18 0 0136 0z"/><path d="M19 24v8M29 24v8"/>')] } },

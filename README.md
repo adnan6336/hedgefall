@@ -67,6 +67,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/direct.js`, `host.js` | The direct line between players and the match in the host's browser |
 | `public/js/drill.js`, `drillui.js`, `chat.js` | The practice arena and the chat |
 | `public/js/stage.js` | The model room |
+| `public/js/spark.js` | Lightning that hangs on a weapon. A hero gets it with `spark` in his file, see `heroes/gnomon.js` |
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
