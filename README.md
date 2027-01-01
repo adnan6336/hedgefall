@@ -48,6 +48,10 @@ Some routers refuse direct lines. Cloudflare can then join the two players in th
 
 Typing its secret code into the join box opens it. The code is not in this repository, only its fingerprint (`ARENA` in `server/worker.mjs`, with a line that says how to change it). `drill.js` holds what an opponent can be told to do, `drillui.js` the panel and the measurements.
 
+## The model room
+
+**Models**, beside Practice, appears in the same browsers. It is for one person and needs no room. Choose a hero, turn him with the mouse, and press a button for each movement, skill, fall and so on. It runs the real rules and the real view, so everything looks as it does in a match. It can go slowly, repeat, stop, and go one step (a sixtieth of a second) at a time. Heroes with a new model are marked; their list is `REMADE` in `public/js/stage.js`.
+
 ## When a network blocks WebSockets
 
 The game switches by itself: WebSocket first, then one long web answer ("stream"), then short repeated requests ("poll"). Players on different links share the same room. To try one yourself, add `?link=stream` or `?link=poll` to the address.
@@ -62,6 +66,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/input.js`, `settings.js` | Mouse, keys, touch and pad; the settings sheet and key binding |
 | `public/js/direct.js`, `host.js` | The direct line between players and the match in the host's browser |
 | `public/js/drill.js`, `drillui.js`, `chat.js` | The practice arena and the chat |
+| `public/js/stage.js` | The model room |
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
