@@ -8,9 +8,9 @@ A low-poly hero brawl for the browser. Ten heroes with three skills each and tre
 | --- | --- |
 | Free for all | Everybody against everybody in the maze. First to 12 takedowns, or the most in five minutes |
 | Team fight, 2 v 2, 3 v 3 or 5 v 5 | You come back after 10 seconds, but a team that is down all at once loses the round. The host picks 1, 2 or 3 knock-outs to win |
-| Base attack | Its own map with two roads, soldiers and towers. Break the other side's Heart |
+| Base attack | Its own map with two roads, soldiers and towers. Break the other side's Heart. There is no time limit |
 
-The first skill is open from the start, the second opens at level 3 and the third at level 5. Pointing at a skill, a treasure or a hero's bars shows the exact numbers.
+The first skill is open from the start, the second opens at level 3 and the third at level 6. A hero rises up to level 20, and every skill has four levels that come by themselves every four levels of the hero (`RANKS` and `skill` in `rules.js`). Pointing at a skill, a treasure or a hero's bars shows the exact numbers.
 
 ## Put it online (your own Cloudflare account)
 
@@ -117,6 +117,6 @@ Whoever strikes the last blow has the experience in the same moment, whether by 
 
 Change them in `public/js/rules.js` only; the hover texts follow by themselves. Then:
 
-1. `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says. `node tools/hits.mjs` checks that every attack that begins also lands, `node tools/guard.mjs` that a hero guards the place afterwards.
+1. `node tools/skills.mjs` checks the levels of the skills, and that no press is lost: what cannot happen at once waits in line (`press` and `next` in `sim.js`). `node tools/rules.mjs` plays every skill and treasure and checks that it does exactly what the number says. `node tools/hits.mjs` checks that every attack that begins also lands, `node tools/guard.mjs` that a hero guards the place afterwards.
 2. `node tools/balance.mjs 260 8 150 40` and the same with `ORD=1` in front (click-to-attack play) lets the computers fight. Free for all: a fair share is 17%. Team fight and base: 50%. One on one: 50%.
 3. Raise `VER` in `public/js/wire.js`, so open pages reload instead of playing by old rules.

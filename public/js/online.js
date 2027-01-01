@@ -2,7 +2,7 @@
 //  - my own hero runs ahead: every key press moves him at once, and each report from the room is used to correct him;
 //  - everyone else is shown a moment late, so their movement can be drawn as a smooth line between two reports;
 //  - things I caused (hits, arrows) are shown the moment the room confirms them.
-import { Sim, SKILLS, ITEM, SIEGE } from './sim.js';
+import { Sim, ITEM, SIEGE } from './sim.js'; import { SKILLS } from './rules.js';
 import { packIn, readIn, heroIn, meIn, dropIn, TICK } from './wire.js';
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * t; };
 const MINE = new Set(['act', 'swing', 'shoot', 'cancel']); // what my own screen may announce before the room does
@@ -19,8 +19,8 @@ class Mirror extends Sim {
       const A = h.b.atk; h.invis = 0; h.guard = 0; if (!this.live) return; if (A.melee) { this.ev('swing', { id: h.id, n: 0, aim: a.aim, c: h.combo }); return; }
       const o = this.find(a.tg); if (!o || this.ghosts.some(g => g.c === h.combo)) return; const d = Math.max(.5, Math.hypot(o.x - h.x, o.z - h.z) - .7), v = d / (d / A.v + Math.min(.25, this.rtt || 0)), g = { id: 'g' + this.uid++, owner: h.id, kind: A.kind, x: h.x + Math.sin(a.aim) * .7, z: h.z + Math.cos(a.aim) * .7, vx: Math.sin(a.aim) * v, vz: Math.cos(a.aim) * v, v, to: a.tg, left: 1, age: 0, sid: 0, c: h.combo }; this.ghosts.push(g); this.ev('shoot', { id: h.id, s: g.id, kind: A.kind }); return; // it travels a little slower here, so it arrives together with the news that it has hit
     }
-    if (k === 'gnomon.q') this.skip(h, a); else if (k === 'tatters.e') this.leap(h, a.aim); else if (k === 'fathom.q') h.hold = .5; else if (k === 'flick.e') h.hold = .3; else if (k === 'fathom.e') h.bub = SKILLS.fathom.e.t; else if (k === 'neva.r') { h.winter = SKILLS.neva.r.t; h.cd.atk = 0; } else if (k === 'flick.q') h.invis = SKILLS.flick.q.t; else if (k === 'flick.r') h.act = { k: 'cuts', t: 0, w: 9, d: 1.6, mv: 0, aim: a.aim, done: true }; 
-    else if (k === 'rollo.q') { h.act = null; this.roll(h, a.aim); } else if (k === 'rollo.e') h.shell = SKILLS.rollo.e.t; else if (k === 'rollo.r') { const K = SKILLS.rollo.r, d = Math.hypot(a.px - h.x, a.pz - h.z), q = d > K.range ? K.range / d : 1; this.hop(h, h.x + (a.px - h.x) * q, h.z + (a.pz - h.z) * q, K.air); h.untouch = K.air * .8; } else if (k === 'digby.e') { h.act = null; this.dig(h, a.aim); } else if (k === 'saffi.e') h.spin = SKILLS.saffi.e.t;
+    if (k === 'gnomon.q') this.skip(h, a); else if (k === 'tatters.e') this.leap(h, a.aim); else if (k === 'fathom.q') h.hold = .5; else if (k === 'flick.e') h.hold = .3; else if (k === 'fathom.e') h.bub = this.sk(h, 'e').t; else if (k === 'neva.r') { h.winter = this.sk(h, 'r').t; h.cd.atk = 0; } else if (k === 'flick.q') h.invis = this.sk(h, 'q').t; else if (k === 'flick.r') h.act = { k: 'cuts', t: 0, w: 9, d: 1.6, mv: 0, aim: a.aim, done: true }; 
+    else if (k === 'rollo.q') { h.act = null; this.roll(h, a.aim); } else if (k === 'rollo.e') h.shell = this.sk(h, 'e').t; else if (k === 'rollo.r') { const K = this.sk(h, 'r'), d = Math.hypot(a.px - h.x, a.pz - h.z), q = d > K.range ? K.range / d : 1; this.hop(h, h.x + (a.px - h.x) * q, h.z + (a.pz - h.z) * q, K.air); h.untouch = K.air * .8; } else if (k === 'digby.e') { h.act = null; this.dig(h, a.aim); } else if (k === 'saffi.e') h.spin = this.sk(h, 'e').t;
     else if (a.k === 'item') { const it = a.item; if (it === 'boots') { h.haste = ITEM.boots.t; h.slowT = h.root = 0; } else if (it === 'shove') this.shove(h, a.aim); else if (it === 'ghost') { h.phase = ITEM.ghost.t; h.root = 0; } else if (it === 'cloak') h.invis = ITEM.cloak.t; else if (it === 'fury') h.fury = ITEM.fury.t; if (this.live) h.item = null; }
   }
   mine(v, dt, ord) { // one tick of my hero, by the same rules and the same orders the room uses
@@ -72,7 +72,7 @@ export class Online {
   }
   adopt(b) { // the slow-changing things, exactly as reported
     const S = this.S, w = b.w, set = (L, n, f) => L.forEach((v, i) => f(v, !!(n >> i & 1))); set(S.chests, w[0], (c, on) => c.open = on); set(S.pots, w[1], (p, on) => p.alive = on); set(S.gourds, w[2], (g, on) => g.alive = on); set(S.pears, w[3], (p, on) => p.alive = on); set(S.gourds, w[4], (g, on) => g.fuse = on ? g.fuse || .2 : 0); S.gates.forEach((g, i) => g.shut = w[5 + i] / 100);
-    S.ice = b.i.map(q => ({ id: q[0], x: q[1] / 100, z: q[2] / 100, r: .62, t: q[3] / 100, life: q[4] / 100 })); S.decoys = b.d.map(q => ({ id: q[0], owner: q[1], x: q[2] / 100, z: q[3] / 100, yaw: q[4] / 100, t: q[5] / 100, kind: q[6] ? 'turret' : 'straw', r: .5, life: q[6] ? SKILLS.digby.q.t : SKILLS.tatters.e.t, hp: 1 }));
+    S.ice = b.i.map(q => ({ id: q[0], x: q[1] / 100, z: q[2] / 100, r: .62, t: q[3] / 100, life: q[4] / 100 })); S.decoys = b.d.map(q => ({ id: q[0], owner: q[1], x: q[2] / 100, z: q[3] / 100, yaw: q[4] / 100, t: q[5] / 100, kind: q[6] ? 'turret' : 'straw', r: .5, life: S.heroes[q[1]] ? S.sk(S.heroes[q[1]], q[6] ? 'q' : 'e').t : 9, hp: 1 }));
     if (b.W) { S.wipes = b.W; S.last = !!b.L; } if (b.tw) { b.tw.forEach((v, i) => { const t = S.towers[i]; if (v < t.hp) t.sore = S.t; t.hp = v; t.alive = v > 0; }); S.waveT = b.wt / 100; this.march(b); }
   }
   march(b) { // soldiers: where they were at this report, and how fast they were going

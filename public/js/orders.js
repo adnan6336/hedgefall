@@ -37,9 +37,9 @@ export class Orders {
    *  v: mx, mz steering by hand · ax, az where the pointer is · hit: fight whoever is near the pointer · q, e, r, item, use · tg: whom a skill is for · cmd: a new order */
   read(h, v, dt) {
     const S = this.S, steer = !!(v.mx || v.mz), u = { ax: v.ax, az: v.az, use: !!v.use, mx: v.mx || 0, mz: v.mz || 0 }; if (v.cmd) this.give(v.cmd); if (h.dead > 0) { this.clear(); return u; }
-    for (const k of ['q', 'e', 'r', 'item']) if (v[k]) { if (v.tg && S.unit(h, k)) this.spell = { k, tg: v.tg }; else { u[k] = true; this.spell = null; } }
+    if (v.cmd && v.cmd[0] === 'x' && v.cmd[1]) u.halt = true; let other = false; for (const k of ['q', 'e', 'r', 'item']) if (v[k]) { if (v.tg && S.unit(h, k)) this.spell = { k, tg: v.tg }; else { u[k] = other = true; if (this.spell?.k === k) this.spell = null; } }
     if (this.foe?.held && !v.hit) this.foe = null; if (v.hit && !this.foe) { const f = this.pick(h, v); if (f) { this.attack(f, !v.near); this.foe.held = !!v.near; } } // held on the ground: only as long as the button is down
-    const p = this.spell; if (p) { // somebody further away than the skill reaches: walk up first
+    const p = this.spell; if (p && !other) { // somebody further away than the skill reaches: walk up first. Another skill in between goes off on its own
       const o = S.find(p.tg), far = o && S.gap(h, o, p.tg.k) - S.unit(h, p.k); if (!o || steer && far > 0 || !S.may(h, o, p.tg.k) || p.tg.k === 'hero' && !S.sees(h, o) || p.k !== 'item' && h.cd[p.k] > .3 || p.k === 'item' && !h.item) this.spell = null;
       else if (far <= 0) { u[p.k] = true; u.tg = p.tg; const w = S.where(o); u.ax = w.x; u.az = w.z; this.spell = null; } else { const w = S.where(o); this.go(h, w.x, w.z, u); u.drop = true; return u; }
     }

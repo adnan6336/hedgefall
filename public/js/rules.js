@@ -30,55 +30,71 @@ export const ORDER = Object.keys(HEROES), NAME = Object.fromEntries(ORDER.map(k 
 //   line  straight ahead: it hits what is in its way, so it can miss
 //   area  a place on the ground: everybody in the circle · place: a spot, nobody has to be there
 //   self  nothing to aim: it happens at once, on or around the hero · dir: only the direction counts
+// Every skill has four levels; they come by themselves as the hero levels up (RANKS). The numbers here are for its first level. What hurts
+// or heals grows with GROW.skill, the cooldown gets shorter with GROW.cool, and "up" is added to the numbers it names at every further level.
 export const SKILLS = {
   gnomon: {
-    q: { type: 'place', c: 10, w: .02, d: .24, mv: 0, range: 7, back: .65, ago: 2.5 },
-    e: { type: 'self', c: 8, w: .30, d: .90, mv: .1, dmg: 120, r: 4.3, slow: .42, slowT: 1.8 },
-    r: { type: 'self', c: 42, w: .42, d: .80, mv: 0, r: 4.6, t: 2.7 } },
+    q: { type: 'place', c: 10.5, w: .02, d: .24, mv: 0, range: 6.5, back: .55, ago: 2.5, up: { range: .5, back: .1 } },
+    e: { type: 'self', c: 8.5, w: .30, d: .90, mv: .1, dmg: 125, r: 4.3, slow: .38, slowT: 1.8, up: { slow: .04 } },
+    r: { type: 'area', c: 44, w: .10, d: .36, mv: 0, range: 6, r: 4.6, t: 2.4, up: { t: .3 } } },
   fathom: {
-    q: { type: 'line', c: 10, w: .24, d: .80, mv: .15, dmg: 95, range: 11.5 },
-    e: { type: 'self', c: 11, w: .25, d: .45, mv: .6, tick: 12, r: 2.9, t: 4.6, cut: .2, slow: .22 },
-    r: { type: 'self', c: 40, w: .12, d: 2.6, mv: .5, tick: 23, r: 5.2, t: 2.45, slow: .25 } },
+    q: { type: 'line', c: 10.5, w: .24, d: .80, mv: .15, dmg: 90, range: 11.5 },
+    e: { type: 'self', c: 11.5, w: .25, d: .45, mv: .6, tick: 13, r: 2.9, t: 4.6, cut: .18, slow: .20, up: { cut: .04, slow: .03 } },
+    r: { type: 'self', c: 42, w: .12, d: 2.6, mv: .5, tick: 27, r: 5.2, t: 2.45, slow: .25 } },
   flick: {
-    q: { type: 'self', c: 12, w: .10, d: .30, mv: 1, t: 4.2, dmg: 60, fast: .2 },
-    e: { type: 'unit', c: 9, w: .10, d: .24, mv: .1, dmg: 60, range: 8.2, stun: .4 },
-    r: { type: 'self', c: 52, w: .05, d: .1, mv: 0, dmg: 50, n: 6, r: 6.2 } },
+    q: { type: 'self', c: 12.5, w: .10, d: .30, mv: 1, t: 3.9, dmg: 60, fast: .2, up: { t: .4 } },
+    e: { type: 'unit', c: 9.5, w: .10, d: .24, mv: .1, dmg: 65, range: 8.2, stun: .36, up: { stun: .06 } },
+    r: { type: 'self', c: 54, w: .05, d: .1, mv: 0, dmg: 60, n: 6, r: 6.2 } },
   neva: {
-    q: { type: 'line', c: 8, w: .28, d: .55, mv: .3, dmg: 74, n: 5, range: 8, slow: .36, slowT: 1.5 },
-    e: { type: 'place', c: 13, w: .24, d: .50, mv: .1, range: 6.5, t: 3.6 },
-    r: { type: 'self', c: 40, w: .20, d: .45, mv: .6, t: 5, rate: 2.4, slow: .3 } },
+    q: { type: 'line', c: 8.5, w: .28, d: .55, mv: .3, dmg: 70, n: 5, range: 8, slow: .33, slowT: 1.5, up: { slow: .04 } },
+    e: { type: 'place', c: 13.5, w: .24, d: .50, mv: .1, range: 6.5, t: 3.3, up: { t: .5 } },
+    r: { type: 'self', c: 42, w: .20, d: .45, mv: .6, t: 4.6, rate: 2.4, slow: .28, up: { t: .6, slow: .03 } } },
   tatters: {
-    q: { type: 'area', c: 10, w: .24, d: .50, mv: .3, tick: 18, r: 2.5, t: 3.6, range: 9.5, slow: .32 },
-    e: { type: 'dir', c: 10, w: .02, d: .42, mv: 0, dmg: 95, r: 2.3, t: 5, hp: 150, slow: .4, slowT: 1.2 },
-    r: { type: 'unit', c: 40, w: 1.1, d: 1.5, mv: 0, dmg: 200, range: 17, v: 52 } },
+    q: { type: 'area', c: 10.5, w: .24, d: .50, mv: .3, tick: 17, r: 2.5, t: 3.6, range: 9.5, slow: .30, up: { slow: .03 } },
+    e: { type: 'dir', c: 10.5, w: .02, d: .42, mv: 0, dmg: 100, r: 2.3, t: 5, hp: 150, slow: .4, slowT: 1.2 },
+    r: { type: 'unit', c: 42, w: 1.1, d: 1.5, mv: 0, dmg: 230, range: 17, v: 52 } },
   rollo: {
-    q: { type: 'dir', c: 11, w: .22, d: .30, mv: .1, dmg: 95, t: 1.25, v: 11.5, stun: .5 },
-    e: { type: 'self', c: 12, w: .10, d: 2.4, mv: .45, t: 2.3, cut: .65, dmg: 65, share: .5, most: 170, r: 3.0 },
-    r: { type: 'area', c: 42, w: .20, d: .95, mv: 0, dmg: 205, range: 8, r: 3.7, stun: 1.0, air: .55 } },
+    q: { type: 'dir', c: 11.5, w: .22, d: .30, mv: .1, dmg: 90, t: 1.25, v: 11.5, stun: .45, up: { stun: .07 } },
+    e: { type: 'self', c: 12.5, w: .10, d: 2.4, mv: .45, t: 2.3, cut: .6, dmg: 65, share: .5, most: 180, r: 3.0, up: { cut: .05 } },
+    r: { type: 'area', c: 44, w: .20, d: .95, mv: 0, dmg: 235, range: 8, r: 3.7, stun: .9, air: .55, up: { stun: .1 } } },
   wick: {
-    q: { type: 'line', c: 7.5, w: .24, d: .48, mv: .3, dmg: 116, range: 10, r: 2.1, v: 17 },
-    e: { type: 'area', c: 12, w: .26, d: .50, mv: .2, dmg: 85, range: 8.5, r: 2.0, wait: .6, stun: 1.1 },
-    r: { type: 'line', c: 42, w: .50, d: .85, mv: 0, dmg: 235, range: 15, r: 1.9, v: 12, burn: 90, burnT: 3 } },
+    q: { type: 'line', c: 8, w: .24, d: .48, mv: .3, dmg: 110, range: 10, r: 2.1, v: 17 },
+    e: { type: 'area', c: 12.5, w: .26, d: .50, mv: .2, dmg: 90, range: 8.5, r: 2.0, wait: .6, stun: 1.0, up: { stun: .1 } },
+    r: { type: 'line', c: 44, w: .50, d: .85, mv: 0, dmg: 270, range: 15, r: 1.9, v: 12, burn: 105, burnT: 3 } },
   morel: {
-    q: { type: 'area', c: 9, w: .24, d: .48, mv: .3, heal: 44, dps: 48, r: 2.8, t: 3.5, range: 8 },
-    e: { type: 'area', c: 13, w: .24, d: .50, mv: .3, dmg: 60, range: 8.5, r: 2.2, sleep: 1.9 },
-    r: { type: 'self', c: 44, w: .40, d: .75, mv: .1, heal: 50, r: 5.6, t: 6, cut: .3, slow: .35 } },
+    q: { type: 'area', c: 9.5, w: .24, d: .48, mv: .3, heal: 43, dps: 46, r: 2.8, t: 3.5, range: 8 },
+    e: { type: 'area', c: 13.5, w: .24, d: .50, mv: .3, dmg: 65, range: 8.5, r: 2.2, sleep: 1.7, up: { sleep: .2 } },
+    r: { type: 'self', c: 46, w: .40, d: .75, mv: .1, heal: 60, r: 5.6, t: 6, cut: .25, slow: .35, up: { cut: .05 } } },
   digby: {
-    q: { type: 'place', c: 11, w: .24, d: .50, mv: .2, dmg: 32, every: .8, range: 7.5, hp: 190, t: 10, reach: 3 },
-    e: { type: 'dir', c: 12, w: .22, d: .30, mv: 0, dmg: 95, r: 2.0, t: 1.5, v: 8.6, stun: .55 },
-    r: { type: 'line', c: 40, w: .34, d: .65, mv: .1, dmg: 250, range: 17, r: 3.1, v: 10 } },
+    q: { type: 'place', c: 11.5, w: .24, d: .50, mv: .2, dmg: 31, every: .8, range: 7.5, hp: 190, t: 9, reach: 3, up: { t: 1 } },
+    e: { type: 'dir', c: 12.5, w: .22, d: .30, mv: 0, dmg: 100, r: 2.0, t: 1.5, v: 8.6, stun: .5, up: { stun: .07 } },
+    r: { type: 'line', c: 42, w: .34, d: .65, mv: .1, dmg: 290, range: 17, r: 3.1, v: 10 } },
   saffi: {
-    q: { type: 'line', c: 8, w: .20, d: .42, mv: .4, dmg: 72, range: 7.6, v: 17 },
-    e: { type: 'self', c: 11, w: .08, d: 1.35, mv: .95, tick: 21, r: 2.35, t: 1.2 },
-    r: { type: 'self', c: 42, w: .34, d: .70, mv: .2, dmg: 96, n: 8, range: 6.6, v: 15, hang: .35 } },
+    q: { type: 'line', c: 8.5, w: .20, d: .42, mv: .4, dmg: 70, range: 7.6, v: 17 },
+    e: { type: 'self', c: 11.5, w: .08, d: 1.35, mv: .95, tick: 22, r: 2.35, t: 1.2 },
+    r: { type: 'self', c: 44, w: .34, d: .70, mv: .2, dmg: 110, n: 8, range: 6.6, v: 15, hang: .35 } },
 };
-/** The level that opens a skill. */
-export const OPENS = { q: 1, e: 3, r: 5 };
-export const LEVELS = [0, 6, 15, 27, 42, 60, 82, 108, 138, 172];
+/** The levels of the hero at which a skill reaches its own levels 1, 2, 3 and 4. The first one opens it. */
+export const RANKS = { q: [1, 5, 9, 13], e: [3, 7, 11, 15], r: [6, 10, 14, 18] }, OPENS = { q: RANKS.q[0], e: RANKS.e[0], r: RANKS.r[0] };
+/** The level of a skill, 0 while it is closed. */
+export const rankOf = (k, lvl) => RANKS[k].reduce((n, l) => n + (lvl >= l ? 1 : 0), 0);
+/** What it takes to reach each level. The big skill opens after about two minutes; from there a level comes every 12 to 15 points, so that
+ *  a match of five minutes ends around level 14 and a long Base attack reaches level 20. */
+export const LEVELS = [0, 5, 12, 21, 31, 42, 54, 66, 78, 91, 104, 117, 131, 145, 159, 174, 189, 204, 219, 235];
 /** Experience goes straight to whoever strikes the last blow; nothing is dropped or picked up. A fallen hero is worth hero + his level.
  *  near: every enemy hero close to a falling soldier gets this too (SIEGE.near) · tower: every hero of the other side, wherever he is. */
 export const XP = { hero: 3, mob: 3, gold: 8, pot: 2, chest: 3, soldier: 1, near: 1, tower: 6 };
-export const GROW = { dmg: .06, hp: .07 }; // per level
+export const GROW = { dmg: .045, hp: .052, skill: .065, cool: .08 }; // health and attacks: per level of the hero · skill: what a skill does, per level of the hero at which it reached its own level · cool: shorter cooldown per level of the skill
+const FORCE = ['dmg', 'tick', 'heal', 'dps', 'burn', 'most'], made = {}, tidy = v => v >= 50 ? Math.round(v / 5) * 5 : Math.round(v), exact = v => Math.round(v * 1000) / 1000;
+/** A skill with the numbers of its level 1 to 4, just as a player reads them. */
+export function skill(hero, k, rank) {
+  const id = hero + k + rank; if (made[id]) return made[id]; const K = SKILLS[hero][k], n = rank - 1, o = { ...K }; for (const f of FORCE) if (K[f]) o[f] = tidy(K[f] * (1 + GROW.skill * (RANKS[k][n] - 1)) / (1 + GROW.skill * (RANKS[k][0] - 1))); for (const f in K.up || {}) o[f] = exact(K[f] + K.up[f] * n); o.c = Math.round(K.c * (1 - GROW.cool * n) * 2) / 2; return made[id] = o;
+}
+/** The same for a hero of this level, as the rules need it: whatever he does is multiplied by his strength later on (power and mend in
+ *  sim.js), so that part is taken out here. In the end a skill does exactly what stands in skill(). */
+export function skillAt(hero, k, lvl) {
+  const id = hero + k + '@' + lvl; if (made[id]) return made[id]; const o = { ...skill(hero, k, Math.max(1, rankOf(k, lvl))) }, p = 1 + GROW.dmg * (lvl - 1); for (const f of FORCE) if (o[f]) o[f] /= p; return made[id] = o;
+}
 
 /** How treasures are aimed, in the same words as the skills. */
 export const AIM = { bomb: 'area', comet: 'area', snare: 'place', shove: 'dir', bell: 'unit' };
@@ -95,7 +111,7 @@ export const CHEST = { bomb: 3, snare: 2, boots: 2, bark: 3, bell: 2, shove: 3, 
 export const MODES = {
   ffa: { map: 'maze', len: 300, fill: 6 },
   team: { map: 'maze', len: 300, team: true, sizes: [2, 3, 5], back: 10, backLvl: 0, end: 100, rich: 2 }, // back: seconds to respawn · rich: experience counts double, so the big skills open in a short match
-  siege: { map: 'lanes', len: 900, team: true, sizes: [2, 3, 5], back: 6, backLvl: 1.3 },
+  siege: { map: 'lanes', len: Infinity, team: true, sizes: [2, 3, 5], back: 6, backLvl: .9 }, // no time limit: it ends when a Heart breaks
   drill: { map: 'yard', len: 1e6, team: true, sizes: [1], back: 1.5, backLvl: 0 }, // the practice arena, see drill.js
 };
 export const SIEGE = {

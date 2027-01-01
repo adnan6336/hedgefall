@@ -10,7 +10,7 @@ export class DrillUI {
   zero() { this.m = { began: 0, landed: 0, missed: 0, last: 0, hits: 0, sum: 0, t: -9, log: [], got: 0 }; }
   send(c, v) { if (c === 'me') this.app.net.send({ t: 'hero', k: v }); snd.play('ui'); this.app.on?.net.send({ t: 'drill', c, v }); }
   begin() {
-    const icons = this.app.view.icons, heroes = c => `<div class="hs" data-c="${c}">${ORDER.map(k => `<button data-v="${k}" title="${INFO[k].name}" aria-label="${INFO[k].name}" style="--c:${INFO[k].color}"><img src="${icons[k]}" alt=""></button>`).join('')}</div>`, seg = (c, L) => `<div class="seg" data-c="${c}">${L.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`, lv = c => `<div class="ln"><span>Level</span>${seg(c, [[1, 1], [3, 3], [5, 5], [10, 10]])}</div>`;
+    const icons = this.app.view.icons, heroes = c => `<div class="hs" data-c="${c}">${ORDER.map(k => `<button data-v="${k}" title="${INFO[k].name}" aria-label="${INFO[k].name}" style="--c:${INFO[k].color}"><img src="${icons[k]}" alt=""></button>`).join('')}</div>`, seg = (c, L) => `<div class="seg" data-c="${c}">${L.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div>`, lv = c => `<div class="ln"><span>Level</span>${seg(c, [[1, 1], [6, 6], [10, 10], [14, 14], [20, 20]])}</div>`;
     $('#drill').innerHTML = `<header><b>Practice arena</b><button id="drfold" aria-label="Fold the panel">–</button></header><div class="in">
       <h4>You</h4>${heroes('me')}${lv('lvl0')}
       <h4>Opponent</h4>${heroes('foe')}${lv('lvl1')}<div class="ln"><span>How many</span>${seg('n', [[1, 1], [2, 2], [3, 3]])}</div>

@@ -1,6 +1,6 @@
 // The practice arena: who stands there and what the opponents do. Only the rules of practice; the panel is in drillui.js.
 // It runs inside a room (room.js), so friends who know the code practise together and everybody sees the same.
-import { HEROES, ORDER, SKILLS, NAME, ITEM } from './rules.js';
+import { HEROES, ORDER, SKILLS, NAME, ITEM, LEVELS } from './rules.js';
 import { Orders } from './orders.js';
 export const PEOPLE = 4, FOES = 3; // places
 /** What an opponent can be told to do. */
@@ -8,7 +8,7 @@ export const DOES = ['stand', 'walk', 'circle', 'away', 'attack', 'q', 'e', 'r',
 const OUT = 1e9, ESCAPE = { gnomon: 'q', tatters: 'e', flick: 'q', rollo: 'r', digby: 'e' }; // everybody else gets a shove staff to dodge with
 const REC = 20 * 60; // the longest recording, in ticks
 export class Drill {
-  constructor() { this.s = { foes: ['gnomon'], n: 1, do: 'stand', lvl: [5, 5], cool: true, life: [true, true], give: [null, null], rec: 0 }; this.tape = []; this.play = -1; }
+  constructor() { this.s = { foes: ['gnomon'], n: 1, do: 'stand', lvl: [6, 6], cool: true, life: [true, true], give: [null, null], rec: 0 }; this.tape = []; this.play = -1; }
   /** Everybody in the arena: places for people first, then the opponents. */
   cast(people) { const L = people.slice(0, PEOPLE).map(p => ({ key: p.key, name: p.name, team: 0 })); while (L.length < PEOPLE) L.push({ key: 'gnomon', name: '', team: 0 }); for (let i = 0; i < FOES; i++) L.push({ key: this.key(i), name: NAME[this.key(i)], team: 1 }); return L; }
   key(i) { return this.s.foes[i] || this.s.foes[0]; }
@@ -22,7 +22,7 @@ export class Drill {
   enter(h) { h.dead = 0; h.lvl = this.s.lvl[this.side(h)]; h.max = this.S.full(h); h.hp = h.max; this.put(h); this.ev('spawn', { id: h.id }); }
   exit(h) { h.dead = OUT; h.act = h.dash = h.pull = h.run = null; h.hp = 0; }
   /** Its place at the start of a round. */
-  put(h) { const s = this.side(h), n = s ? h.id - PEOPLE : h.id; h.x = [0, -3, 3, 6][n]; h.z = s ? -2.6 : 2.6; h.yaw = s ? 0 : Math.PI; /* one above the other: the panel covers the right side */ h.vx = h.vz = 0; h.guard = 0; h.act = h.dash = h.pull = h.run = h.buf = null; h.stun = h.root = h.slowT = h.sleep = h.burnT = h.invis = h.froz = 0; h.hp = h.max; this.ord[h.id].clear(); }
+  put(h) { const s = this.side(h), n = s ? h.id - PEOPLE : h.id; h.x = [0, -3, 3, 6][n]; h.z = s ? -2.6 : 2.6; h.yaw = s ? 0 : Math.PI; /* one above the other: the panel covers the right side */ h.vx = h.vz = 0; h.guard = 0; h.act = h.dash = h.pull = h.run = null; h.line = []; h.stun = h.root = h.slowT = h.sleep = h.burnT = h.invis = h.froz = 0; h.hp = h.max; this.ord[h.id].clear(); }
   reset() { const S = this.S; S.shots = []; S.zones = []; S.lobs = []; S.ice = []; S.decoys = []; for (const h of S.heroes) if (h.dead < 900) { for (const k in h.cd) h.cd[k] = 0; for (const q of ['haste', 'giant', 'winter', 'bub', 'fury', 'phase', 'shell', 'spin', 'canopy', 'shield', 'untouch']) h[q] = 0; h.max = S.full(h); this.put(h); this.ev('spawn', { id: h.id }); } if (this.play >= 0) this.play = 0; }
 
   /** A press on the panel. h: the hero of whoever pressed it. Returns what everybody has to hear about: 'cast' when heroes changed. */
@@ -32,7 +32,7 @@ export class Drill {
     if (c === 'foe' && ORDER.includes(v)) { s.foes = [v]; for (const f of foes()) { S.recast(f, v); f.name = NAME[v]; this.ord[f.id].clear(); if (f.id - PEOPLE < s.n) f.dead = Math.min(f.dead, 0); } return 'cast'; }
     if (c === 'n' && v >= 1 && v <= FOES) { s.n = v | 0; foes().forEach((f, i) => { if (i < s.n && f.dead > 900) this.enter(f); else if (i >= s.n) this.exit(f); }); return 'state'; }
     if (c === 'do' && DOES.includes(v)) { if (v === 'replay' && !this.tape.length) return; s.do = v; this.play = v === 'replay' ? 0 : -1; for (const f of foes()) { this.ord[f.id].clear(); f.ai = {}; if (f.item) f.item = null; } if (v === 'replay') this.reset(); return 'state'; }
-    if ((c === 'lvl0' || c === 'lvl1') && v >= 1 && v <= 10) { const k = +c[3]; s.lvl[k] = v | 0; for (const q of S.heroes) if (this.side(q) === k) { q.lvl = v | 0; q.max = S.full(q); if (q.dead < 900) q.hp = q.max; } return 'state'; }
+    if ((c === 'lvl0' || c === 'lvl1') && v >= 1 && v <= LEVELS.length) { const k = +c[3]; s.lvl[k] = v | 0; for (const q of S.heroes) if (this.side(q) === k) { q.lvl = v | 0; q.max = S.full(q); if (q.dead < 900) q.hp = q.max; } return 'state'; }
     if (c === 'cool') { s.cool = !!v; return 'state'; } if (c === 'life0' || c === 'life1') { s.life[+c[4]] = !!v; return 'state'; }
     if (c === 'item' && ITEM[v]) { h.item = v; s.give[0] = v; this.ev('got', { id: h.id, item: v }); return 'state'; } if (c === 'foeitem') { s.give[1] = ITEM[v] ? v : null; for (const f of foes()) f.item = s.give[1]; return 'state'; }
     if (c === 'reset') { this.reset(); return 'state'; } if (c === 'gold') { if (!S.gold) { S.gold = { ...S._mob({ x: h.x + 4, z: h.z + 3 }, 0), gold: true, hp: 300, max: 300, r: .5, life: 38 }; S.push(S.gold, .5); this.ev('gold', { x: S.gold.x, z: S.gold.z }); } return; } if (c === 'chest') { S.drop(h.x + 2, h.z + 1.5, 'bomb'); return; }

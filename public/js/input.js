@@ -1,6 +1,6 @@
 // Keyboard, mouse, gamepad and touch all end up as the same small command: steer, point, press, order (see orders.js).
 // Every key can be changed. How a skill is aimed depends on its type in rules.js: unit, line, area, place, dir or self.
-import { SKILLS, ITEM, AIM } from './rules.js';
+import { SKILLS, ITEM, AIM, skill, rankOf } from './rules.js';
 import { EDGES } from './carry.js';
 import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
@@ -25,7 +25,7 @@ export class Input {
     const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), now = () => performance.now() / 1000, stamp = e => { const a = e.timeStamp / 1000, b = now(); return a > b - 1 && a <= b ? a : b; /* when the hand did it, not when I hear of it */ }, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     addEventListener('keydown', e => {
       if (typing(e)) return; if (this.onKey(e.code, e)) { e.preventDefault(); return; } if (!this.on || e.metaKey || e.ctrlKey && !/^Control/.test(e.code)) return; const K = this.keys; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
-      this.k[e.code] = true; if (e.code === K.hit) this.tap = true; if (e.code === K.aim) { this.aim = true; this.aimed = false; this.armed = null; } if (e.code === K.stop) this.stop = true; for (const a of EDGES) if (K[a] && K[a] === e.code) this.down(a);
+      this.k[e.code] = true; if (e.code === K.hit) this.tap = true; if (e.code === K.aim) { if (this.armed?.by === 'key') this.go(); this.aim = true; this.aimed = false; this.armed = null; } if (e.code === K.stop) this.stop = true; for (const a of EDGES) if (K[a] && K[a] === e.code) this.down(a);
     });
     addEventListener('keyup', e => { this.k[e.code] = false; if (e.code === 'KeyH' || e.code === 'F1') this.k[this.keys.home] = false; if (e.code === this.keys.aim && this.aimed) this.aim = false; const A = this.armed; if (A && A.by === 'key' && e.code === this.keys[A.a]) this.go(); }); addEventListener('blur', () => { this.k = {}; this.m.down = this.m.right = false; this.lost = true; this.armed = null; this.W.in = false; });
     addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const W = this.W; W.x = e.clientX; W.y = e.clientY; W.in = true; W.ui = e.target !== el; }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { this.W.in = false; });
@@ -38,10 +38,10 @@ export class Input {
   key(a) { return keyName(this.keys[a]); }
   /** How the skill or treasure under this key is aimed right now, or '' when there is nothing. */
   type(a) { const h = this.hero; return !h ? '' : a === 'item' ? h.item ? AIM[h.item] || 'self' : '' : a === 'use' ? 'self' : SKILLS[h.key][a].type; }
-  spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : SKILLS[h.key][a]; }
+  spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : skill(h.key, a, Math.max(1, rankOf(a, h.lvl))); }
   /** A skill key went down. */
   down(a) {
-    this.aim = false; const T = this.type(a), h = this.hero, soon = h && (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= .6 && this.can?.(a)); if (this.armed?.a === a) { this.armed = null; return; } this.armed = null;
+    this.aim = false; const T = this.type(a), h = this.hero, soon = h && (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= .6 && this.can?.(a)); if (this.armed?.a === a) { this.armed = null; return; } const c = this.armed?.by === 'click' ? this.clicks.findIndex(c => c.b === 0 && !c.map) : -1; if (c >= 0) this.clicks.splice(c, 1); if (c >= 0 || this.armed?.by === 'key') this.go(); this.armed = null; // the next key comes down before the first one is up: the first skill goes off now, it is not forgotten
     if (this.cast === 'now' || !T || T === 'self' || !soon) { this.edge[a] = true; return; } this.armed = { a, by: this.cast === 'hold' ? 'key' : 'click' };
   }
   /** Its button on the screen was pressed: with a mouse the next click says where, with a finger it goes off at once. */
@@ -65,7 +65,7 @@ export class Input {
     const g = navigator.getGamepads ? [...(navigator.getGamepads() || [])].find(p => p && p.connected) : null; if (g) { const ax = g.axes, B = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4), E = (i, a) => { const d = B(i); if (d && !this.padPrev[i]) this.edge[a] = true; this.padPrev[i] = d; if (d) this.padT = t; }; if (Math.hypot(ax[0], ax[1]) > .22) { mx = ax[0]; mz = ax[1]; this.padT = t; } if (Math.hypot(ax[2] || 0, ax[3] || 0) > .35) { this.padAim = Math.atan2(ax[2], ax[3]); this.padT = t; aim = { x: h.x + Math.sin(this.padAim) * 7, z: h.z + Math.cos(this.padAim) * 7 }; } if (B(7)) { hit = true; this.padT = t; } E(2, 'q'); E(3, 'e'); E(1, 'r'); E(4, 'item'); E(5, 'item'); E(0, 'use'); }
     const pad = this.padT && t - this.padT < 2, mouse = !pad && !this.touch.on && (t - this.m.t < 1.6 || this.m.down || this.m.used || this.m.t > 0);
     // clicks: on somebody, on the ground, or held down
-    if (this.stop) { this.stop = this.aim = false; this.armed = null; v.cmd = ['x']; }
+    if (this.stop) { this.stop = this.aim = false; this.armed = null; this.edge = {}; v.cmd = ['x', 1]; }
     for (const c of this.clicks) {
       if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); this.press0 = null; continue; } // on the small map
       if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; this.press0 = null; if (c.b === 2) this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
@@ -83,7 +83,7 @@ export class Input {
     // where I point: the mouse if there is one, else the stick, else whoever is in front of me
     if (!aim) { if (mouse) { aim = view.ground(this.m.x, this.m.y); } else { const o = orders.foe && orders.find(), b = o ? { x: o.x, z: o.z, vx: o.vx, vz: o.vz, k: orders.foe.k, id: orders.foe.id } : this.ahead(h, foes, mx, mz), A = h.b.atk, dir = mx || mz ? Math.atan2(mx, mz) : h.yaw; if (b) { const lead = A.v ? Math.hypot(b.x - h.x, b.z - h.z) / A.v * .8 : 0; aim = { x: b.x + (b.vx || 0) * lead, z: b.z + (b.vz || 0) * lead }; this.auto = b; } else { aim = { x: h.x + Math.sin(dir) * 6, z: h.z + Math.cos(dir) * 6 }; this.auto = null; } } } v.ax = aim.x; v.az = aim.z;
     const who = a => { const f = mouse ? this.whom(view, foes, orders, aim) : this.auto?.k === 'hero' ? this.auto : foes.filter(q => q.k === 'hero').sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0]; return f ? { k: 'hero', id: f.id } : null; };
-    for (const a of EDGES) if (this.edge[a]) { this.aim = false; v[a] = true; if (this.type(a) === 'unit') v.tg = who(a); } this.edge = {}; if (this.armed && (h.dead > 0 || this.armed.a === 'item' && !h.item)) this.armed = null;
+    if (!this.wait) for (const a in this.edge) { delete this.edge[a]; this.aim = false; v[a] = true; if (this.type(a) === 'unit') v.tg = who(a); break; } /* one after the other, in the order they were pressed */ if (this.armed && (h.dead > 0 || this.armed.a === 'item' && !h.item)) this.armed = null;
     const A = this.armed; this.show = A ? { type: this.type(A.a), s: this.spec(A.a), a: A.a, x: aim.x, z: aim.z, tg: this.type(A.a) === 'unit' ? who(A.a) : null } : this.aim ? { type: 'attack', x: aim.x, z: aim.z } : null;
     this.hover = mouse && !this.press2?.on && !this.W.ui ? this.aim ? this.near(view, this.m.x, this.m.y, foes) : view.under(this.m.x, this.m.y, foes) : null; return v;
   }
