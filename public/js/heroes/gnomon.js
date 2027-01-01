@@ -1,11 +1,11 @@
-// GNOMON — a warrior of time. Blue and gold armour over bare arms, an empty helmet with a golden crest, an hourglass on his
+// GNOMON — a warrior of time. Blue and gold armour over bare arms, an empty helmet with a golden edge, an hourglass on his
 // chest, the sign for "without end" on his back, and a hammer that is never without lightning.
 import { Model } from '../mesh.js';
 import { clip } from '../rig.js';
-import { human, chain, fist, common, plate, cover, facing, METAL } from './kit.js';
+import { human, chain, fist, common, plate, cover, METAL } from './kit.js';
 
-const BLUE = 0x1736d6, HI = 0x3763f6, LO = 0x0e2290, DEEP = 0x0b1a6a, GOLD = 0xf4c044, GOLD2 = 0xc08a28, SKIN = 0xeeb28a, SKIN1 = 0xfccba2, SKIN2 = 0xd0906a, NAVY = 0x25285f, NAVY2 = 0x30357e, NAVY3 = 0x1c1c4e, TEAL = 0x54ecee, TEAL2 = 0xc4ffff, STEEL = 0x2c5fb4, STEEL2 = 0x4c84d6, STEEL3 = 0x1c3f86, VOID = 0x04050b;
-const S = [.36, 1.79, 0], E = [.53, 1.43, -.03], R = [.60, 1.08, .05], T = [.155, 1.12, 0], K = [.19, .64, .03], A = [.215, .16, -.02], HAND = [.60, 1.045, .05], HEAD = 1.27;
+const BLUE = 0x1736d6, HI = 0x3763f6, LO = 0x0e2290, DEEP = 0x0b1a6a, GOLD = 0xf4c044, GOLD2 = 0xc08a28, SKIN = 0xeeb28a, SKIN1 = 0xfccba2, SKIN2 = 0xd0906a, NAVY = 0x25285f, NAVY2 = 0x30357e, NAVY3 = 0x1c1c4e, TEAL = 0x54ecee, TEAL2 = 0xc4ffff, STEEL = 0x3a4056, STEEL2 = 0x5c6684, STEEL3 = 0x262b3c, CAP = 0x454d66, CAP2 = 0x6c7797, CAP3 = 0x2c3246, VOID = 0x04050b;
+const S = [.36, 1.79, 0], E = [.53, 1.43, -.03], R = [.60, 1.08, .05], T = [.155, 1.12, 0], K = [.19, .64, .03], A = [.215, .16, -.02], HAND = [.60, 1.045, .05], HEAD = 1.25;
 const bones = human({ hips: [1.16], spine: [1.34], chest: [1.56], neck: [1.90], head: [1.97, .02], sh: S, el: E, wr: R, th: T, kn: K, an: A, wpn: 'R' }, [...chain(['tf1', 'tf2'], 'hips', [[0, 1.16, .21], [0, .97, .235]]), ...chain(['tb1', 'tb2'], 'hips', [[0, 1.16, -.20], [0, .96, -.225]])]);
 const D = Math.PI / 180, mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), metal = (m, c, soft = .35) => m.paint(c, { soft, ...METAL });
 /** A point on a rounded box seen from above: a in degrees, 0 is ahead, 90 his left. */
@@ -59,11 +59,6 @@ function helmet(m) {
     metal(m, GOLD, .2); const L = [...rim, ...rim.slice(1, -1).reverse().map(p => [-p[0], p[1], p[2]])].map(p => [p[0] * 1.02, p[1], p[2] * 1.02 + .004]); m.tube(loop(L), .0215, { n: 5, cap: null, ph: .5, ref: [0, 0, 1] });
     m.tube([62, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 298].map(a => P(a, 1.03, .262 - .020 * Math.max(0, -Math.cos(a * D)))), .016, { n: 5, cap: 0, ref: [0, 1, 0] }); m.mirror(() => m.at([.166, .225, .095], [0, 60, 0], null, () => m.box([0, 0, 0], [.055, .085, .03], { b: .01 })));
     m.at([0, .318, .212], [-20, 0, 0], null, () => kite(m, .052, .112, .088));
-    // the crest: seven folded blades that fan out from the brow to the nape
-    const C = [0, .205, -.012], dir = t => [0, Math.cos(t * D), -Math.sin(t * D)], B = [[-36, .42, .035], [-18, .525, .075], [4, .545, .115], [27, .525, .130], [50, .490, .120], [73, .450, .095], [97, .395, .062], [126, .285, .015]], inn = t => t < 60 ? .200 : .190, pt = (t, r, x) => { const d = dir(t); return [x, C[1] + d[1] * r, C[2] + d[2] * r]; };
-    for (let i = 0; i < B.length - 1; i++) { const [t0, r0, w0] = B[i], [t1, r1, w1] = B[i + 1], e = t1 + 4, R0 = r0 * 1.05, R1 = r1 * .95, W0 = w0 * 1.1, W1 = w1 * .74, a = .046, b = .030, lit = { col: 0xffd468 }, mid = { col: i % 2 ? GOLD : 0xe9b23a }, dark = { col: GOLD2 }; metal(m, GOLD, .08);
-      for (const s of [1, -1]) { facing(m, [pt(t0, inn(t0), s * a), pt(e, inn(t1), s * b), pt(e, R1 * .84, s * W1), pt(t0, R0 * .84, s * W0)], [s, -.3 * dir(t0)[1], 0], mid); facing(m, [pt(t0, R0 * .84, s * W0), pt(e, R1 * .84, s * W1), pt(e, R1, 0), pt(t0, R0, 0)], [s * .5, dir((t0 + t1) / 2)[1], dir((t0 + t1) / 2)[2]], lit); }
-      const face = (t, r, w, q, n, o) => facing(m, [pt(t, inn(t), q), pt(t, r * .84, w), pt(t, r, 0), pt(t, r * .84, -w), pt(t, inn(t), -q)], dir(n), o); face(t0, R0, W0, a, t0 - 90, mid); face(e, R1, W1, b, t1 + 90, dark); }
   });
 }
 
@@ -119,12 +114,12 @@ function legs(m) {
 function hammer(m) { // along Z from the hand, its two faces up and down along Y
   const eight = { n: 8, ph: .5 }; m.on('wpn'); m.at([-HAND[0], HAND[1] - .055, HAND[2]], null, null, () => {
     m.paint(NAVY, { soft: .5 }); m.tube([[0, 0, -.42], [0, 0, 1.02]], .043, { n: 7, ref: [0, 1, 0] }); m.paint(NAVY3, { soft: .3 }); m.tube(Array.from({ length: 31 }, (_, i) => { const a = i * 1.05; return [Math.cos(a) * .041, Math.sin(a) * .041, -.34 + i * .035]; }), .011, { n: 4, cap: 0 });
-    metal(m, GOLD, .2); for (const [z, h, r] of [[-.385, .07, .068], [.80, .055, .066], [.945, .06, .078], [1.01, .07, .100]]) m.tube([[0, 0, z - h / 2], [0, 0, z + h / 2]], r, { n: 8, cap: .008 });
+    metal(m, GOLD, .2); for (const [z, h, r] of [[-.385, .07, .068], [.80, .055, .066], [.945, .06, .078], [1.01, .07, .096]]) m.tube([[0, 0, z - h / 2], [0, 0, z + h / 2]], r, { n: 8, cap: .008 });
     m.at([0, 0, -.485], [0, 90, 0], null, () => { const hex = r => Array.from({ length: 6 }, (_, i) => [Math.cos(i * 60 * D) * r, Math.sin(i * 60 * D) * r]); metal(m, GOLD, .15); m.extrude(hex(.108), .115, { inset: .022, rim: .45, rimCol: GOLD2 }); m.paint(TEAL, { glow: .85, soft: .1 }); m.extrude(hex(.058), .135, { inset: .014, rim: .7, rimCol: TEAL }); });
-    m.at([0, 0, HEAD], null, .90, () => {
+    m.at([0, 0, HEAD], null, .83, () => {
       m.paint(STEEL, { soft: .1 }); m.lathe([[.18, -.30, STEEL3], [.252, -.215, STEEL], [.252, .215, STEEL], [.18, .30, STEEL3]], { ...eight, colf: (i, k) => i === 1 ? [STEEL, STEEL2, STEEL, STEEL3][k % 4] : STEEL3 });
       metal(m, GOLD, .12); for (const s of [1, -1]) m.lathe([[.20, .252], [.290, .258, GOLD], [.300, .290, 0xffd568], [.290, .322, GOLD], [.20, .328]].map(([r, y, c]) => [r, y * s, c]).sort((a, b) => a[1] - b[1]), eight);
-      m.paint(BLUE, { soft: .1 }); m.lathe([[.262, .325, BLUE], [.262, .385, HI], [.165, .492, HI], [0, .496]], { ...eight, colf: (i, k) => i === 1 ? k % 2 ? HI : BLUE : i === 2 ? HI : k % 2 ? BLUE : LO }); m.lathe([[0, -.496, HI], [.165, -.492, BLUE], [.262, -.385, BLUE], [.262, -.325]], { ...eight, colf: (i, k) => i === 1 ? k % 2 ? HI : BLUE : i === 0 ? HI : k % 2 ? BLUE : LO });
+      m.paint(CAP, { soft: .1 }); m.lathe([[.262, .325, CAP], [.262, .385, CAP2], [.165, .492, CAP2], [0, .496]], { ...eight, colf: (i, k) => i === 1 ? k % 2 ? CAP2 : CAP : i === 2 ? CAP2 : k % 2 ? CAP : CAP3 }); m.lathe([[0, -.496, CAP2], [.165, -.492, CAP], [.262, -.385, CAP], [.262, -.325]], { ...eight, colf: (i, k) => i === 1 ? k % 2 ? CAP2 : CAP : i === 0 ? CAP2 : k % 2 ? CAP : CAP3 });
     });
   });
 }
@@ -146,11 +141,11 @@ const clips = {
   win: clip(2.4, [[0, { rp: RI, rr: RR, lp: [.46, -.43, .14], lr: [0, 0, 0] }], [.35, { cr: [-10, -12, 0], dr: [-12, 0, 0], rp: [-.41, .64, .05], rr: [-88, 0, 0], lp: [.33, -.25, .27], lr: [-40, -40, 0], hp: [0, .04, 0] }, 'b'], [1.0, { cr: [-12, -12, 0], dr: [-14, 0, 0], rp: [-.39, .69, .05], rr: [-88, 0, 0], lp: [.32, -.25, .29], hp: [0, .05, 0] }], [1.3, { cr: [16, 0, 0], sr: [8, 0, 0], dr: [-10, 0, 0], rp: [-.21, -.01, .54], rr: [66, 0, 0], lp: [.33, -.30, .20], hp: [0, -.08, 0] }, 'i'], [2.1, { cr: [10, 0, 0], sr: [5, 0, 0], dr: [-12, 0, 0], rp: [-.21, .01, .54], rr: [75, 0, 0], lp: [.33, -.30, .20], hp: [0, -.06, 0] }], [2.4, { cr: [0, 0, 0], sr: [0, 0, 0], dr: [0, 0, 0], rp: RI, rr: RR, lp: [.46, -.43, .14], lr: [0, 0, 0], hp: [0, 0, 0] }]]),
 };
 export default {
-  key: 'gnomon', name: 'Gnomon', bones, model, clips, height: 2.5, footLen: .25, elbow: [.6, -.3, -.75], stance: [1.18, .07, 14],
+  key: 'gnomon', name: 'Gnomon', bones, model, clips, height: 2.36, footLen: .25, elbow: [.6, -.3, -.75], stance: [1.18, .07, 14],
   gait: { speed: 5, stride: 2.35, duty: .46, lift: .22, bob: .05, lean: 15, twist: 10, roll: 4, shift: .045, push: 28, kick: 40, toe: 18, swing: [.40, .10], swingR: .3, settle: .05, breath: 1.5, width: .9 },
   carry: { idle: { rp: RI, rr: RR, lp: [.46, -.43, .14], lr: [0, 0, 0] }, run: { rp: [-.45, -.08, .27], rr: [-131, 16, 0], lp: [.39, -.30, .22], lr: [-30, 0, 0] } },
   style(r, k) { r.add('dr', 0, (1 - k.W) * 13 * Math.sin(k.t * .55) * Math.abs(Math.sin(k.t * .55)), 0); }, // looks about him when he stands still
-  spark: { bone: 'wpn', at: [0, HAND[1] - .055 - R[1], 0], head: HEAD, r: .262, len: .445, from: -.48, color: '#1f8dff' },
+  spark: { bone: 'wpn', at: [0, HAND[1] - .055 - R[1], 0], head: HEAD, r: .242, len: .41, from: -.48, color: '#1f8dff' },
   trail: '#56c4ff',
   geoOpts: { grad: [.1, 2.2, [.86, .84, .92], [1.04, 1.04, 1.02]], ao: .62, aoTint: [.52, .38, .46] },
   springs: [{ bones: ['tf1', 'tf2'], tip: [0, -.20, .01], k: 60, c: 6, g: 9, max: 60 }, { bones: ['tb1', 'tb2'], tip: [0, -.20, -.01], k: 60, c: 6, g: 9, max: 60 }],

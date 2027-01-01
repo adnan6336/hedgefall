@@ -75,7 +75,7 @@ const app = window.app = {
   show() { // who I am after, and who a click would hit
     const V = this.view, f = this.state === 'play' && !this.sim.over ? this.orders.foe : null, o = f && this.orders.find(), hv = this.state === 'play' ? this.input.hover : null; V.lock = o ? { k: f.k, id: f.id, x: o.x, z: o.z, r: o.r || .5 } : null; V.hover = hv && !(f && f.k === hv.k && f.id === hv.id) ? hv : null;
     const G = this.state === 'play' && !this.sim.over ? this.orders.goal : null; if (!G?.done) V.post = null; else if (G.next) V.post = null; else if (!V.post || Math.hypot(V.post.x - G.x, V.post.z - G.z) > .5) V.post = { x: G.x, z: G.z };
-    V.aim = this.state === 'play' ? this.input.show : null; const t = performance.now(); if (hv) this.foeT = t; this.cursor.set(this.state !== 'play' ? 'move' : this.input.press2?.on ? 'grip' : (this.input.aim || this.input.armed) && !hv ? 'aim' : t - (this.foeT || -1e9) < 110 ? 'foe' : 'move'); // a short hold, so it does not flicker at the edge of somebody running
+    V.aim = this.state === 'play' ? this.input.show : null; const t = performance.now(); if (hv) this.foeT = t; this.cursor.set(this.state !== 'play' ? 'move' : this.input.press2?.on ? 'grip' : (this.input.aim || this.input.armed) && !hv ? 'aim' : t - (this.foeT || -1e9) < 110 ? 'foe' : 'move'); this.cursor.hold(this.state === 'play' && this.input.press2?.on ? this.input.W : null); // a short hold, so it does not flicker at the edge of somebody running
   },
   // ---------- playing with friends
   /** Start a match in this room: in my own browser if everybody can reach me directly, else at Cloudflare. */

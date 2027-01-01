@@ -1,6 +1,6 @@
 // Skeleton solver and animator: walk cycle with planted feet (leg IK), hand targets (arm IK),
 // keyframed action clips layered on top, and spring chains for tails, braids, coats and scarves.
-import * as THREE from 'three'; import { addSpark } from './spark.js';
+import * as THREE from 'three'; import { addSpark } from './spark.js'; import { Loose, parts } from './loose.js';
 
 const { Vector3: V3, Quaternion: Q4, Euler, Matrix4 } = THREE;
 export const CH = ['hp', 'hr', 'sr', 'cr', 'nr', 'dr', 'rp', 'rr', 'lp', 'lr', 'fl', 'fr', 'tl', 'tr', 'a', 'b'];
@@ -46,7 +46,7 @@ export class Animator {
       this.ik['a' + s] = this._chain(id['ua' + s], id['fa' + s], id['hand' + s], new V3(el[0] * sx, el[1], el[2]).normalize());
       this.ik['l' + s] = this._chain(id['th' + s], id['sh' + s], id['foot' + s], new V3((spec.kneeOut || 0) * sx, 0, 1).normalize());
     }
-    this.weapon = id.wpn; if (this.weapon !== undefined) solved.add(this.weapon);
+    this.weapon = id.wpn; if (this.weapon !== undefined) solved.add(this.weapon); this.arms = ['wpn', 'wpnL'].filter(k => id[k] !== undefined).map(k => ({ i: id[k], k, p: new V3(), q: new Q4(), dt: 0 })); this.loose = null;
     this.rest = []; for (let i = 0; i < n; i++) if (!solved.has(i)) this.rest.push(i);
     this.springOf = {}; this.springs = (spec.springs || []).map(s => ({ ...s, b: s.bones.map((nm, j) => { const i = id[nm], nx = s.bones[j + 1], tip = nx ? this.off[id[nx]].clone() : new V3(...(s.tip || this.off[i].toArray())); return this.springOf[i] = { i, s, tip, len: tip.length(), p: null, v: new V3() }; }) }));
     this._eu = new Euler(0, 0, 0, "YXZ"); this.wpos = new V3(); this.yaw = 0; this.scale = 1; this.handT = { L: new V3(), R: new V3() }; this.footPlant = [0, 0];
@@ -137,7 +137,7 @@ export class Animator {
     if (wOnL) { hand('L', 'lp', 'lr'); hand('R', 'rp', 'rr'); } else hand('R', 'rp', 'rr');
     if (this.weapon !== undefined) { const w = this.weapon; if (sp.weaponRot) sp.weaponRot(this, P, q[w]); this.fk(w); }
     if (!wOnL) {
-      const grip = sp.grip ? clamp(P[CI.a], 0, 1) : 0; // a.x = how firmly the left hand holds the weapon
+      const grip = sp.grip && !this.loose ? clamp(P[CI.a], 0, 1) : 0; // a.x = how firmly the left hand holds the weapon
       if (grip > .001) {
         const k = this.ik.aL, w = this.weapon, gp = new V3(...sp.grip.pos).addScaledVector(_c.set(...(sp.grip.axis || [0, 0, 1])), P[CI.a + 1]).applyQuaternion(this.q[w]).add(this.p[w]), gq = eul(new Q4(), ...sp.grip.rot).premultiply(this.q[w]);
         const tg = new V3(P[CI.lp], P[CI.lp + 1], P[CI.lp + 2]).applyQuaternion(cq).add(cp).lerp(gp, grip), hq = eul(new Q4(), P[CI.lr], P[CI.lr + 1], P[CI.lr + 2]).premultiply(cq).slerp(gq, grip);
@@ -163,7 +163,11 @@ export class Animator {
     for (const i of this.rest) q[i].identity();
     if (id.eyes !== undefined) { const u = (this.time * .37 + (this.time * .11 | 0) * .31) % 1; this.sy[id.eyes] = act && act.name === 'stun' || act && act.name === 'death' ? .18 : u > .955 ? Math.max(.1, Math.abs(u - .9775) / .0225) : 1; }
     if (sp.extra) sp.extra(this, P, dt);
-    const step = dt; for (const i of this.rest) { const sg = this.springOf[i]; this.fk(i); if (sg) this._spring(sg, step); }
+    // who falls lets go of his weapon; on his feet again he has it back
+    if (act && act.name === 'death') { if (!this.loose && act.t > .09 && sp.geo) { this.loose = new Map(); for (const S of parts(sp)) { const a = this.arms.find(q => q.k === S.n), i = a.i; if (this.rest.includes(i)) this.fk(i); this.loose.set(i, new Loose(S, this.p[i], this.q[i], a.p, a.q, a.dt, S.n === 'wpnL' || sp.weaponHand === 'L' ? 1 : -1)); } } } else if (this.loose) { this.loose = null; for (const a of this.arms) { this.lp[a.i].copy(this.off[a.i]); this.lq[a.i].identity(); } if (this.weapon !== undefined) this.fk(this.weapon); }
+    if (this.loose) for (const [i, L] of this.loose) { if (dt) L.step(dt); const b = this.par[i]; this.p[i].copy(L.p); this.q[i].copy(L.q); this.lq[i].copy(this.q[b]).invert(); this.lp[i].copy(L.p).sub(this.p[b]).applyQuaternion(this.lq[i]); this.lq[i].multiply(L.q); }
+    const step = dt; for (const i of this.rest) { if (this.loose && this.loose.has(i)) continue; const sg = this.springOf[i]; this.fk(i); if (sg) this._spring(sg, step); }
+    if (dt && !this.loose) for (const a of this.arms) { a.p.copy(this.p[a.i]); a.q.copy(this.q[a.i]); a.dt = dt; }
     for (let i = 0; i < this.n; i++) { const o = this.three[i]; o.quaternion.copy(this.lq[i]); o.position.copy(this.lp[i]); const k = this.sc[i], ky = k * this.sy[i]; if (o.scale.x !== k || o.scale.y !== ky) o.scale.set(k, ky, k); }
     this.steps = W > .5 ? this.steps : 0;
   }
