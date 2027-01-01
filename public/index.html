@@ -39,7 +39,7 @@
     <p id="hline"></p>
     <div id="hstats"></div>
     <ul id="hskills"></ul>
-    <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><div id="seats"></div><div id="talk"><ul id="talklog" aria-live="polite"></ul><form id="talkf"><input id="talkin" maxlength="160" autocomplete="off" placeholder="Write to the room" aria-label="Write to the room"><button>Send</button></form></div></section>
+    <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><button id="srv" hidden></button><div id="seats"></div><div id="talk"><ul id="talklog" aria-live="polite"></ul><form id="talkf"><input id="talkin" maxlength="160" autocomplete="off" placeholder="Write to the room" aria-label="Write to the room"><button>Send</button></form></div></section>
     <div class="set"><span>Computers</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
     <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
   </section>
@@ -47,6 +47,15 @@
   <div id="tools"><button id="arenab" class="ghost" hidden>Practice</button><button id="modelb" class="ghost" hidden>Models</button><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ghost gear" id="gearm" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="1.900"/><path stroke-width="4" d="M12 2.600v1.600M12 19.800v1.600M2.600 12h1.600M19.800 12h1.600M5.400 5.400l1.100 1.100M17.500 17.500l1.100 1.100M18.600 5.400l-1.100 1.100M6.500 17.500l-1.100 1.100"/></svg></button><button id="howb" class="ghost">How to play</button></div>
 </main>
 
+<section id="servers" class="veil" hidden>
+  <div class="sheet"><button id="srvx" class="x" aria-label="Close">Close</button>
+    <h2>Choose the server</h2>
+    <p id="srvnote"></p>
+    <div class="srvbox"><table id="srvt"></table></div>
+    <p id="srvhost" class="note" hidden>Not everybody has a direct line to the host. As long as that is so, the match runs on the nearest server instead.</p>
+    <button id="srvagain" class="ghost">Measure again</button>
+  </div>
+</section>
 <section id="join" class="veil" hidden>
   <div class="sheet small"><button id="joinx" class="x" aria-label="Close">Close</button>
     <h2>Play with friends</h2>

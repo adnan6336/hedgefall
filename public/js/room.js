@@ -12,24 +12,24 @@ import { Packer, readIn, meOut, VER, TICK, SNAP, EDGES } from './wire.js';
 const SEATS = 10, GRACE = { lobby: 10000, match: 45000 }, AWAY = 8; // seconds without a sign of life before a computer minds the hero
 const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
 export class RoomCore {
-  /** @param io {onEmpty()} */
-  constructor(code, io, o = {}) { this.drill = o.drill ? new Drill() : null; /* the practice arena */ this.shut = !!o.shut; this.local = !!o.local; /* runs in a player's browser: only the match, no lobby */ this.away = null; /* the seat whose browser runs the match right now */ this.code = code; this.io = io; this.seats = Array(SEATS).fill(null); this.host = 0; this.set = { level: 'normal', mode: 'ffa', size: 3, wipes: 1 }; this.sim = null; this.tmr = null; this.care = setInterval(() => this.sweep(), 2000); this.dead = false; }
+  /** @param io {onEmpty(), ice(), move(to, at, state)} */
+  constructor(code, io, o = {}) { this.drill = o.drill ? new Drill() : null; /* the practice arena */ this.shut = !!o.shut; this.local = !!o.local; /* runs in a player's browser: only the match, no lobby */ this.away = null; /* the seat whose browser runs the match right now */ this.code = code; /* what players see and type */ this.at = code; /* where this room really is */ this.moved = o.moved || ''; /* it has gone on to another server */ this.srv = []; /* the servers the host can choose from: c code, at wish, p place */ this.io = io; this.seats = Array(SEATS).fill(null); this.host = 0; this.set = { level: 'normal', mode: 'ffa', size: 3, wipes: 1, run: 'host' }; /* run: the match runs in the host's browser if everybody has a line to him, or else on this server; 'server': always here */ this.sim = null; this.tmr = null; this.care = setInterval(() => this.sweep(), 2000); this.dead = false; }
   get people() { return this.seats.filter(Boolean); }
   put(s, m) { if (s.c) s.c.send(typeof m === 'string' ? m : JSON.stringify(m)); }
   all(m) { const t = JSON.stringify(m); for (const s of this.people) this.put(s, t); }
-  changed() { if (this.local) return; this.all({ t: 'room', code: this.code, host: this.host, set: this.set, busy: !!this.sim || this.away !== null, away: this.away, drill: !!this.drill, seats: this.seats.map((s) => s && { name: s.name, on: !!s.c, hero: s.hero, team: s.team, play: s.h !== null, line: s.line }) }); }
-  bye(c, why) { c.send(JSON.stringify({ t: 'bye', why })); c.close(); return false; }
+  changed() { if (this.local || this.dead) return; const soon = Date.now(); this.all({ t: 'room', code: this.code, at: this.at, srv: this.srv, host: this.host, set: this.set, busy: !!this.sim || this.away !== null, away: this.away, drill: !!this.drill, seats: this.seats.map((s) => s && { name: s.name, on: !!s.c || s.off > soon, hero: s.hero, team: s.team, play: s.h !== null, line: s.line, pg: s.pg }) }); }
+  bye(c, why, more) { c.send(JSON.stringify({ t: 'bye', why, ...more })); c.close(); return false; }
   freeHero(want, but) { const used = this.people.filter((s) => s !== but).map((s) => s.hero); return ORDER.includes(want) && !used.includes(want) ? want : ORDER.find((k) => !used.includes(k)); }
   side(t, but) { return this.people.filter((s) => s !== but && s.team === t).length; }
 
   join(c, q) {
-    if (q.v !== VER) return this.bye(c, 'version'); if (this.shut) { this.bye(c, 'none'); this.sweep(); return false; } const pid = String(q.pid ?? ''); if (!/^[0-9a-f]{32}$/.test(pid)) return this.bye(c, 'bad');
+    if (q.v !== VER) return this.bye(c, 'version'); if (this.shut) { this.bye(c, 'none'); this.sweep(); return false; } if (this.moved) { this.bye(c, 'moved', { to: this.moved }); this.end(); return false; } const pid = String(q.pid ?? ''); if (!/^[0-9a-f]{32}$/.test(pid)) return this.bye(c, 'bad');
     let k = this.seats.findIndex((s) => s && s.pid === pid);
     if (k >= 0) { const s = this.seats[k], old = s.c; s.c = c; s.name = clean(q.name); if (old && old !== c) old.close(); }
     else {
       if (!this.drill && (q.create ? this.people.length : !this.people.length)) { const r = this.bye(c, q.create ? 'taken' : 'none'); this.sweep(); return r; }
       k = this.seats.findIndex((s) => !s); if (k < 0) k = this.seats.findIndex((s) => !s.c && s.h === null); if (k < 0) return this.bye(c, 'full'); this.seats[k] = null;
-      this.seats[k] = { pid, name: clean(q.name), c, off: 0, hero: this.freeHero(q.hero), team: this.side(0) <= this.side(1) ? 0 : 1, h: null, q: [], ack: 0, last: {}, starve: 0, debt: 0, line: null, say: 5, sayT: 0 }; if (this.people.length === 1) this.host = k; this.fit();
+      this.seats[k] = { pid, name: clean(q.name), c, off: 0, hero: this.freeHero(q.hero), team: this.side(0) <= this.side(1) ? 0 : 1, h: null, q: [], ack: 0, last: {}, starve: 0, debt: 0, line: null, pg: null, say: 5, sayT: 0 }; if (this.people.length === 1) this.host = k; this.fit();
     }
     const s = this.seats[k]; s.off = 0; s.q = []; s.ack = 0; s.debt = 0; s.starve = 0; s.last = {}; this.put(s, { t: 'you', seat: k }); this.io.ice?.().then((v) => this.put(s, { t: 'ice', s: v })); if (this.sim && !this.sim.over && s.h === null) this.takeOver(s); this.changed(); if (this.sim && s.h !== null) { this.who(); this.put(s, this.full(s)); } return true;
   }
@@ -54,13 +54,13 @@ export class RoomCore {
   full(s) { return { t: 'full', me: s.h, w: this.roster(), b: this.pack.full(), my: meOut(this.sim.heroes[s.h], s.ord) }; }
 
   leave(c) { const s = this.people.find((q) => q.c === c); if (!s) return; s.c = null; s.off = Date.now(); s.q = []; s.line = null; this.hosts(); this.changed(); }
-  hosts() { if (this.away !== null) { const s = this.seats[this.away]; if (s && (s.c || Date.now() - s.off < 8000)) return; this.away = null; } if (!this.seats[this.host]?.c) { const k = this.seats.findIndex((s) => s?.c); if (k >= 0) this.host = k; } }
+  hosts() { if (this.seats[this.host]?.off > Date.now()) return; /* on his way from the last server */ if (this.away !== null) { const s = this.seats[this.away]; if (s && (s.c || Date.now() - s.off < 8000)) return; this.away = null; } if (!this.seats[this.host]?.c) { const k = this.seats.findIndex((s) => s?.c); if (k >= 0) this.host = k; } }
   quit(k) { const s = this.seats[k]; if (!s) return; const c = s.c, h = s.h; s.c = null; this.seats[k] = null; c?.close(); if (this.sim && h !== null) { this.name(h); this.who(); } this.hosts(); this.changed(); if (!this.people.length) this.end(); }
   sweep() { const now = Date.now(), was = this.away; this.hosts(); if (was !== this.away) this.changed(); this.seats.forEach((s, k) => { if (s && !s.c && now - s.off > (this.away !== null || this.sim && s.h !== null ? GRACE.match : GRACE.lobby)) this.quit(k); }); if (!this.people.length) this.end(); }
   end() { if (this.dead) return; this.dead = true; clearInterval(this.care); this.stop(); this.io.onEmpty(); }
 
   message(c, text) {
-    const k = this.seats.findIndex((s) => s && s.c === c); if (k < 0 || typeof text !== 'string' || text.length > 1500 && !(text.length < 60000 && /^\{"t":"(sig|via)"/.test(text))) return; let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return; const s = this.seats[k];
+    if (this.dead) return; const k = this.seats.findIndex((s) => s && s.c === c); if (k < 0 || typeof text !== 'string' || text.length > 1500 && !(text.length < 60000 && /^\{"t":"(sig|via)"/.test(text))) return; let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return; const s = this.seats[k];
     if (m.t === 'i') { if (this.sim && s.h !== null && Array.isArray(m.u) && Number.isInteger(m.n)) m.u.slice(0, 40).forEach((a, i) => { const n = m.n + i; if (n > (s.q.length ? s.q[s.q.length - 1].n : s.ack)) s.q.push({ n, u: readIn(a) }); }); return; }
     if (m.t === 'ping') return this.put(s, { t: 'pong', at: m.at }); if (m.t === 'quit') return this.quit(k);
     if (m.t === 'lag') { s.ms = Number.isFinite(m.ms) ? Math.max(0, Math.min(9999, Math.round(m.ms))) : null; return; } // how long this player's line is, as he measures it
@@ -68,14 +68,24 @@ export class RoomCore {
     if (m.t === 'sig') { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'sig', from: k, d: m.d }); return; } // two browsers getting to know each other
     if (m.t === 'via') { const h = this.away; if (h === null || typeof m.d !== 'string') return; if (k === h) { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'via', from: k, d: m.d }); } else if (this.seats[h]) this.put(this.seats[h], { t: 'via', from: k, d: m.d }); return; } // no direct line: pass it on
     if (m.t === 'line') { const v = Number.isFinite(m.ms) ? Math.max(0, Math.min(999, Math.round(m.ms))) : null; if (v !== s.line) { s.line = v; this.changed(); } return; }
+    if (m.t === 'pings') { if (Array.isArray(m.p) && m.p.length === this.srv.length) { s.pg = m.p.map((v) => (Number.isFinite(v) ? Math.max(0, Math.min(999, Math.round(v))) : null)); this.changed(); } return; } // how far this player is from every server
+    if (m.t === 'again') { const now = Date.now(); if (now - (this.asked ?? 0) > 4000 && !this.sim) { this.asked = now; this.all({ t: 'again' }); } return; }
     if (m.t === 'away') { if (k === this.host && !this.sim && (this.away === null || this.away === k)) { this.away = m.on ? k : null; if (this.drill && !m.on) this.away = null; this.changed(); } return; }
     if (m.t === 'hero') { if (!this.sim && ORDER.includes(m.k) && (this.drill || !this.people.some((q) => q !== s && q.hero === m.k))) s.hero = m.k; this.changed(); return; }
     if (m.t === 'side') { const o = m.seat === undefined ? s : k === this.host ? this.seats[m.seat] : null; if (o && !this.sim && (m.v === 0 || m.v === 1) && this.side(m.v, o) < this.set.size) o.team = m.v; this.changed(); return; }
     if (k !== this.host) return;
-    if (m.t === 'set' && !this.sim) { const S = this.set; if (['none', 'easy', 'normal', 'hard'].includes(m.level)) S.level = m.level; if (Object.hasOwn(MODES, m.mode) && m.mode !== 'drill') S.mode = m.mode; if (MODES.team.sizes.includes(m.size)) S.size = m.size; if ([1, 2, 3].includes(m.wipes)) S.wipes = m.wipes; this.fit(); this.changed(); }
+    if (m.t === 'server' && !this.sim && this.away === null && !this.drill) { if (m.c === 'host') { this.set.run = 'host'; this.changed(); } else if (this.srv.some((q) => q.c === m.c)) { this.set.run = 'server'; if (m.c === this.at) this.changed(); else this.move(m.c); } return; }
+    if (m.t === 'set' && !this.sim) { const S = this.set; if (Array.isArray(m.srv) && !this.srv.length) this.srv = m.srv.filter((q) => q && /^[A-Z]{5}$/.test(q.c)).slice(0, 10).map((q) => ({ c: q.c, at: /^[a-z-]{2,8}$/.test(q.at) ? q.at : '', p: /^[A-Z]{3}$/.test(q.p) ? q.p : '' })); if (['none', 'easy', 'normal', 'hard'].includes(m.level)) S.level = m.level; if (Object.hasOwn(MODES, m.mode) && m.mode !== 'drill') S.mode = m.mode; if (MODES.team.sizes.includes(m.size)) S.size = m.size; if ([1, 2, 3].includes(m.wipes)) S.wipes = m.wipes; this.fit(); this.changed(); }
     else if (m.t === 'kick' && m.seat !== k && this.seats[m.seat]) { const o = this.seats[m.seat]; if (o.c) o.c.send(JSON.stringify({ t: 'bye', why: 'kicked' })); this.quit(m.seat); }
-    else if (m.t === 'start' && !this.sim && this.away === null) this.start();
+    else if (m.t === 'start' && !this.sim && !this.moving && this.away === null) this.start();
   }
+  /** Everybody moves to another server. The room is opened there first, with all seats; only then are they sent after it. */
+  async move(to) {
+    if (this.moving || !this.io.move) return; this.moving = true; this.all({ t: 'moving', to }); const q = this.srv.find((v) => v.c === to), ok = await this.io.move(to, q.at, { code: this.code, host: this.host, set: this.set, srv: this.srv, seats: this.seats.map((s) => s && { pid: s.pid, name: s.name, hero: s.hero, team: s.team, line: s.line, pg: s.pg }) });
+    this.moving = false; if (this.dead) return; if (!ok) { this.all({ t: 'stay' }); this.changed(); return; } this.moved = to; const L = this.people.map((s) => s.c).filter(Boolean); this.all({ t: 'move', to }); this.end(); setTimeout(() => L.forEach((c) => c.close()), 4000);
+  }
+  /** I am the new server: take over the seats. Their players are on the way, so nobody counts as gone for a moment. */
+  take(q) { this.code = q.code; this.host = q.host; this.set = { ...this.set, ...q.set }; this.srv = q.srv; const soon = Date.now() + 8000; this.seats = this.seats.map((_, k) => { const s = q.seats[k]; return s ? { ...s, c: null, off: soon, h: null, q: [], ack: 0, last: {}, starve: 0, debt: 0, say: 5, sayT: 0 } : null; }); }
   /** Chat: to everybody, or to my side while a team match runs. */
   say(k, m) {
     const s = this.seats[k], now = Date.now(), x = String(m.x ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); s.say = Math.min(5, s.say + (now - s.sayT) / 1000); s.sayT = now; if (!x || s.say < 1) return; s.say--;

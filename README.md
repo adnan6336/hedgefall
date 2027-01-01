@@ -38,6 +38,8 @@ Edit the files in `public`. `tools/pack.mjs` copies them to `dist` in a folder n
 
 The room is at Cloudflare. From there every guest tries to reach the host directly, browser to browser (WebRTC, `public/js/direct.js`); the lobby shows the time in green. If everybody has such a line when the match starts, it runs in the host's browser, in a worker (`host.js`) with the same `room.js`. If somebody has none, it runs at Cloudflare. `?direct=off` in the address turns this off.
 
+**Choosing the server.** The line "Server" in the lobby opens a list: the host's computer and up to ten places of Cloudflare, each with the ping of everybody in the room and the difference between the best and the worst. The host picks one, the room moves there with all its seats and keeps its code; old links lead to the new place for six hours. "Recommended" is the row with the lowest worst ping, where every ms of difference above 15 counts one and a half times (`servers.js`). Creating a room opens many rooms in different regions for a moment and asks each where it really stands (`findServers` in `net.js`, `where` in `worker.mjs`): a region is only a wish at Cloudflare, and a room never moves by itself. Africa and the Middle East can be asked for, but Cloudflare has no such rooms there at the moment and takes a place close by ([docs](https://developers.cloudflare.com/durable-objects/reference/data-location/)).
+
 Some routers refuse direct lines. Cloudflare can then join the two players in the data centre next to them (TURN; the first 1,000 GB a month are free). In the dashboard: Realtime, TURN Server, create a key. Then on the Worker, Settings, Variables and Secrets, add its two values as **secrets** `TURN_KEY_ID` and `TURN_KEY_TOKEN`. `server/ice.mjs` does the rest; without the key it is simply not used.
 
 - A player sends orders ("attack this one", "walk there"), not positions. The room carries them out with everybody where they really are, so a slow line never makes a blow miss. If the line goes quiet, the last order still stands.
@@ -73,6 +75,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
 | `public/js/online.js` | Shows a room's match smoothly: your hero moves at once and is corrected, others are drawn a moment late |
 | `public/js/net.js`, `server/web.mjs` | The link and its two backups |
+| `public/js/servers.js`, `places.js` | Choosing the server, and the names of the places |
 | `public/js/room.js`, `server/worker.mjs` | Seats, host settings, the running match |
 | `public/js/heroes/` | The ten models with their skeletons and animations |
 | `public/js/audio.js`, `sounds.js`, `bank.js` | Plays the sounds and the music · which sound belongs to what · where each sound lies in `public/sfx/bank.mp3` |
