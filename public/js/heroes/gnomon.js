@@ -145,7 +145,7 @@ export default {
   gait: { speed: 5, stride: 2.35, duty: .46, lift: .22, bob: .05, lean: 15, twist: 10, roll: 4, shift: .045, push: 28, kick: 40, toe: 18, swing: [.40, .10], swingR: .3, settle: .05, breath: 1.5, width: .9 },
   carry: { idle: { rp: RI, rr: RR, lp: [.46, -.43, .14], lr: [0, 0, 0] }, run: { rp: [-.45, -.08, .27], rr: [-131, 16, 0], lp: [.39, -.30, .22], lr: [-30, 0, 0] } },
   style(r, k) { r.add('dr', 0, (1 - k.W) * 13 * Math.sin(k.t * .55) * Math.abs(Math.sin(k.t * .55)), 0); }, // looks about him when he stands still
-  spark: { bone: 'wpn', at: [0, HAND[1] - .055 - R[1], 0], head: HEAD, r: .242, len: .41, from: -.48, color: '#1f8dff' },
+  spark: { bone: 'wpn', at: [0, HAND[1] - .055 - R[1], 0], head: HEAD, r: .242, len: .41, color: '#1f8dff' },
   trail: '#56c4ff',
   geoOpts: { grad: [.1, 2.2, [.86, .84, .92], [1.04, 1.04, 1.02]], ao: .62, aoTint: [.52, .38, .46] },
   springs: [{ bones: ['tf1', 'tf2'], tip: [0, -.20, .01], k: 60, c: 6, g: 9, max: 60 }, { bones: ['tb1', 'tb2'], tip: [0, -.20, -.01], k: 60, c: 6, g: 9, max: 60 }],

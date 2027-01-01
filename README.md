@@ -69,7 +69,7 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/direct.js`, `host.js` | The direct line between players and the match in the host's browser |
 | `public/js/drill.js`, `drillui.js`, `chat.js` | The practice arena and the chat |
 | `public/js/stage.js` | The model room |
-| `public/js/spark.js` | Lightning that hangs on a weapon. A hero gets it with `spark` in his file, see `heroes/gnomon.js` |
+| `public/js/spark.js` | Lightning round the iron head of a weapon. A hero gets it with `spark` in his file, see `heroes/gnomon.js` |
 | `public/js/voice.js`, `voices.js` | What the heroes say and when: chances, rests and who may cut in. `voices.js` is made by `tools/voice/build.py` from one recording per hero |
 | `public/js/loose.js` | Weapons that fall out of the hand when a hero falls. It works by itself for the bones `wpn` and `wpnL` |
 | `public/js/wire.js` | What is sent between player and room. Raise `VER` when rules or messages change |
