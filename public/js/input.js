@@ -1,6 +1,6 @@
 // Keyboard, mouse, gamepad and touch all end up as the same small command: steer, point, press, order (see orders.js).
 // Every key can be changed. How a skill is aimed depends on its type in rules.js: unit, line, area, place, dir or self.
-import { SKILLS, ITEM, AIM, skill, rankOf } from './rules.js';
+import { SKILLS, ITEM, AIM, READY, skill, rankOf } from './rules.js';
 import { EDGES } from './carry.js';
 import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
@@ -41,11 +41,11 @@ export class Input {
   spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : skill(h.key, a, Math.max(1, rankOf(a, h.lvl))); }
   /** A skill key went down. */
   down(a) {
-    this.aim = false; const T = this.type(a), h = this.hero, soon = h && (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= .6 && this.can?.(a)); if (this.armed?.a === a) { this.armed = null; return; } const c = this.armed?.by === 'click' ? this.clicks.findIndex(c => c.b === 0 && !c.map) : -1; if (c >= 0) this.clicks.splice(c, 1); if (c >= 0 || this.armed?.by === 'key') this.go(); this.armed = null; // the next key comes down before the first one is up: the first skill goes off now, it is not forgotten
+    this.aim = false; const T = this.type(a), h = this.hero, soon = h && (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= READY && this.can?.(a)); if (this.armed?.a === a) { this.armed = null; return; } const c = this.armed?.by === 'click' ? this.clicks.findIndex(c => c.b === 0 && !c.map) : -1; if (c >= 0) this.clicks.splice(c, 1); if (c >= 0 || this.armed?.by === 'key') this.go(); this.armed = null; // the next key comes down before the first one is up: the first skill goes off now, it is not forgotten
     if (this.cast === 'now' || !T || T === 'self' || !soon) { this.edge[a] = true; return; } this.armed = { a, by: this.cast === 'hold' ? 'key' : 'click' };
   }
   /** Its button on the screen was pressed: with a mouse the next click says where, with a finger it goes off at once. */
-  press(a) { if (this.touch.on || this.type(a) === 'self' || !this.type(a) || !(a === 'item' || this.hero.cd[a] <= .6 && this.can?.(a))) this.edge[a] = true; else this.armed = this.armed?.a === a ? null : { a, by: 'click' }; }
+  press(a) { if (this.touch.on || this.type(a) === 'self' || !this.type(a) || !(a === 'item' || this.hero.cd[a] <= READY && this.can?.(a))) this.edge[a] = true; else this.armed = this.armed?.a === a ? null : { a, by: 'click' }; }
   go() { if (this.armed) { this.edge[this.armed.a] = true; this.armed = null; } }
   /** An attack click was made. While the key stays down, the next click is one too. */
   shot() { this.aimed = true; this.aim = !!this.k[this.keys.aim]; }

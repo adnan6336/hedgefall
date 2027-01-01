@@ -1,7 +1,7 @@
 // The rules of Hedgefall. No drawing, no sound, no DOM: step(dt, inputs) moves the world and
 // fills this.events, which the screen turns into animation. The room server runs this same file.
 import { getMap, CELL, roundR } from './map.js';
-import { HEROES, SKILLS, OPENS, LEVELS, GROW, skillAt, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, XP, CRACK, LEASH, AIM } from './rules.js';
+import { HEROES, SKILLS, OPENS, LEVELS, GROW, READY, skillAt, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, XP, CRACK, LEASH, AIM } from './rules.js';
 export { HEROES, SKILLS, OPENS, LEVELS, ITEM, CHEST, RARE, MODES, SIEGE, ORDER };
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, max, min, round, abs } = Math;
@@ -10,8 +10,8 @@ const bag = Object.entries(CHEST).flatMap(([k, n]) => Array(n).fill(k));
 // timers on a hero that simply run out
 const RUN = ['stun', 'root', 'slowT', 'reveal', 'haste', 'giant', 'winter', 'guard', 'untouch', 'byT', 'bub', 'amb', 'sleep', 'fury', 'phase', 'shell', 'spin', 'canopy', 'burnT', 'aggr'];
 
-/** What a player can press, how early before its cooldown is over a press still counts, and when a press that is waiting has become pointless. */
-const PRESS = ['q', 'e', 'r', 'item', 'use'], SOON = .5, STALE = 4;
+/** What a player can press, and when a press that is waiting has become pointless. */
+const PRESS = ['q', 'e', 'r', 'item', 'use'], STALE = 4;
 
 export class Sim {
   constructor(o) {
@@ -242,15 +242,13 @@ export class Sim {
   }
   to(h, o) { const p = this.where(o); return hypot(p.x - h.x, p.z - h.z) > .01 ? atan2(p.x - h.x, p.z - h.z) : h.yaw; }
   /** A key for a skill or a treasure went down. No press is lost: what cannot happen at once, in the middle of a leap, a blow or a stun, waits
-   *  in line together with the place it was aimed at, and goes off as soon as the hero is free, one after the other. */
+   *  in line together with the place it was aimed at, and goes off as soon as the hero is free, one after the other. A skill on cooldown does not wait. */
   press(h, u) {
     if (u.halt) h.line = []; for (const k of PRESS) if (u[k]) {
-      if (k === 'item' ? !h.item : k !== 'use' && (!this.can(h, k) || h.cd[k] > this.tied(h) + SOON)) continue; const ax = u.ax ?? h.x + sin(h.yaw) * 5, az = u.az ?? h.z + cos(h.yaw) * 5;
-      const b = { k, t: SOON, age: 0, tg: u.tg || null, x: ax, z: az, a: hypot(ax - h.x, az - h.z) > .05 ? atan2(ax - h.x, az - h.z) : h.yaw }, i = h.line.findIndex(q => q.k === k); if (i >= 0) h.line[i] = b; else if (h.line.length < PRESS.length) h.line.push(b);
+      if (k === 'item' ? !h.item : k !== 'use' && (!this.can(h, k) || h.cd[k] > READY)) continue; const ax = u.ax ?? h.x + sin(h.yaw) * 5, az = u.az ?? h.z + cos(h.yaw) * 5;
+      const b = { k, t: READY * 2, age: 0, tg: u.tg || null, x: ax, z: az, a: hypot(ax - h.x, az - h.z) > .05 ? atan2(ax - h.x, az - h.z) : h.yaw }, i = h.line.findIndex(q => q.k === k); if (i >= 0) h.line[i] = b; else if (h.line.length < PRESS.length) h.line.push(b);
     }
   }
-  /** For how long he cannot start anything else. */
-  tied(h) { return max(h.stun, h.sleep, h.dash ? h.dash.t : 0, h.run ? h.run.t : 0, h.pull ? .5 : 0, h.act && h.act.k !== 'atk' ? h.act.d - h.act.t : 0); }
   /** The hero is free: the first in line that is ready goes off. */
   next(h, dt) {
     if (this.busy(h)) return; const b = h.line.find(b => b.k === 'use' || b.k === 'item' || h.cd[b.k] <= 0), late = b && b.age > .1; for (const q of h.line) if (q !== b && h.cd[q.k] > 0) q.t -= dt; h.line = h.line.filter(q => q !== b && q.t > 0); if (!b) return;

@@ -76,6 +76,9 @@ export const SKILLS = {
 };
 /** The levels of the hero at which a skill reaches its own levels 1, 2, 3 and 4. The first one opens it. */
 export const RANKS = { q: [1, 5, 9, 13], e: [3, 7, 11, 15], r: [6, 10, 14, 18] }, OPENS = { q: RANKS.q[0], e: RANKS.e[0], r: RANKS.r[0] };
+/** A press counts only when the skill is ready; on cooldown it does nothing, and nothing happens later by itself. These three ticks are only for
+ *  the room, whose clock can be a moment behind the player's. */
+export const READY = .05;
 /** The level of a skill, 0 while it is closed. */
 export const rankOf = (k, lvl) => RANKS[k].reduce((n, l) => n + (lvl >= l ? 1 : 0), 0);
 /** What it takes to reach each level. The big skill opens after about two minutes; from there a level comes every 12 to 15 points, so that
