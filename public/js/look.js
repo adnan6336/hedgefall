@@ -16,7 +16,7 @@ export class Look {
   click(x, y) {
     const { sim: S, view: V } = this.app, me = S.heroes[this.app.me], L = S.heroes.filter(h => h.dead <= 0 && this.seen(h)).map(h => ({ k: 'hero', id: h.id, x: h.x, z: h.z, r: h.r, y: h.giant > 0 ? 2.7 : 1.95 }));
     for (const f of this.app.foes()) if (THING[f.k]) L.push(f); for (const t of S.towers) if (t.alive && t.team === me.team) L.push({ k: 'tower', id: t.id, x: t.x, z: t.z, r: t.r, y: t.tier === 2 ? 2 : 2.7 }); for (const t of S.troops) if (t.hp > 0 && t.team === me.team) L.push({ k: 'troop', id: t.id, x: t.x, z: t.z, r: .42, y: .9 });
-    const f = V.under(x, y, L); if (f || this.f) snd.play('ui', .6); this.set(f && !(f.k === 'hero' && f.id === this.app.me) ? { k: f.k, id: f.id } : null);
+    const f = V.under(x, y, L); if (this.app.drill?.on && f?.k === 'hero' && f.id !== this.app.me && this.app.control(f.id)) return; /* in the practice arena he is mine now */ if (f || this.f) snd.play('ui', .6); this.set(f && !(f.k === 'hero' && f.id === this.app.me) ? { k: f.k, id: f.id } : null);
   }
   /** His picture at the top was clicked: show him, and go there. */
   go(id) {

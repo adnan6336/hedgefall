@@ -18,7 +18,7 @@ export class UI {
   }
   /** The mode panel. set: { mode, size, wipes, level }, can: may I change it? */
   mode(s, can = true) {
-    $$('#modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === s.mode); b.setAttribute('aria-pressed', b.dataset.m === s.mode); b.disabled = !can; }); const team = !!MODES[s.mode].team; $('#modet').textContent = MODE[s.mode][1]; $('#sizes').hidden = !team; $('#wipes').hidden = s.mode !== 'team';
+    $$('#modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === s.mode); b.setAttribute('aria-pressed', b.dataset.m === s.mode); b.disabled = !can; }); const team = !!MODES[s.mode].team; $('#modet').textContent = MODE[s.mode]?.[1] || 'The practice arena'; $('#sizes').hidden = !team; $('#wipes').hidden = s.mode !== 'team';
     for (const [id, v] of [['#sizes', s.size], ['#wipes', s.wipes]]) $$(id + ' button').forEach(b => { b.classList.toggle('on', +b.dataset.v === v); b.setAttribute('aria-pressed', +b.dataset.v === v); b.disabled = !can; });
   }
   hero(i, keys) {

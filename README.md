@@ -50,6 +50,8 @@ Some routers refuse direct lines. Cloudflare can then join the two players in th
 
 Typing its secret code into the join box opens it. The code is not in this repository, only its fingerprint (`ARENA` in `server/worker.mjs`, with a line that says how to change it). `drill.js` holds what an opponent can be told to do, `drillui.js` the panel and the measurements.
 
+A left click on a hero there (or his picture in the panel) takes him over: `control` in `main.js` asks, `be` in `room.js` hands him over, `turn` in `online.js`, `view.js` and `main.js` change only what belongs to me, so nothing is loaded again and nobody jumps. Every hero whom no person moves does what the panel says. Input in the arena says which hero it is for (`h`), so a press that was still on its way never moves the next one. `node tools/arena.mjs` plays all of this on lines of any length, without a server; give it a number for more random games.
+
 ## The model room
 
 **Models**, beside Practice, appears in the same browsers. It is for one person and needs no room. Choose a hero, turn him with the mouse, and press a button for each movement, skill, fall and so on. It runs the real rules and the real view, so everything looks as it does in a match. It can go slowly, repeat, stop, and go one step (a sixtieth of a second) at a time. Heroes with a new model are marked; their list is `REMADE` in `public/js/stage.js`.
@@ -90,7 +92,7 @@ three.js (in `public/vendor`) is included under the MIT licence. All sounds and 
 `PRESETS` and `ACTIONS` in `public/js/input.js` hold the keys; a player can change each of them in the settings.
 
 - Left click only looks: at a hero (skills, cooldowns, treasure, what works on him), a creep, a tower. In a room the player tells whom he looks at (`look` in `room.js`), and only his report carries that hero's cooldowns, never those of somebody he cannot see.
-- The Pocket Comet reaches the whole garden (`range: Infinity` in `rules.js`). Anything with that range can also be aimed on the small map (`wide` and `onMap` in `input.js`).
+- The Pocket Comet reaches the whole garden (`range: Infinity` in `rules.js`) and strikes after `wait` seconds. Only the side of whoever sent it sees and hears it coming (`ours` in `view.js`); computers on the other side do not dodge it either. Anything with that range can also be aimed on the small map (`wide` and `onMap` in `input.js`).
 - Shift or Ctrl with a skill key, or the + over a skill, spends a skill point (`uq`, `ue`, `ur` in `carry.js`).
 - Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
 - `A` (`X` with WASD), then a click: attack and guard. The click counts for a small circle (`GUARD.click` in `rules.js`): the enemy closest to the pointer in it, heroes first, else the ground. When the target is gone or the place is reached, the hero guards that region (`GUARD.r`), follows nobody further than `GUARD.leash` beyond it, and comes back (`after`, `scan` and `head` in `orders.js`; `tools/guard.mjs` checks it with every hero). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).

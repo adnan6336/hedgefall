@@ -71,7 +71,7 @@ export class MiniMap {
   comets(g, X, Z, k, u, now, me) {
     const S = this.S, A = this.app.view.aim, ring = (x, z, r, c, w, a = 1) => { g.globalAlpha = a; g.beginPath(); g.arc(X(x), Z(z), Math.max(.1, r), 0, 7); g.lineWidth = (w + 2) * u; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = w * u; g.strokeStyle = c; g.stroke(); g.globalAlpha = 1; };
     if (A?.s?.range === Infinity) { const [x, z] = S.inside(A.x, A.z); g.globalAlpha = .35; g.beginPath(); g.arc(X(x), Z(z), A.s.r * k, 0, 7); g.fillStyle = '#1583ff'; g.fill(); ring(x, z, A.s.r * k, '#1583ff', 1.8); }
-    for (const z of S.zones) if (z.kind === 'comet' && (z.owner === me.id || S.team && S.heroes[z.owner].team === me.team)) { const q = Math.min(1, z.t / z.life); ring(z.x, z.z, z.r * k, RED, 1.6); ring(z.x, z.z, z.r * k * (1 + 2.4 * (1 - q)), '#ff8a3c', 1.6, .3 + q * .7); }
+    for (const z of S.zones) if (z.kind === 'comet' && this.app.view.ours(z.owner)) { const q = Math.min(1, z.t / z.life); ring(z.x, z.z, z.r * k, RED, 1.6); ring(z.x, z.z, z.r * k * (1 + 2.4 * (1 - q)), '#ff8a3c', 1.6, .3 + q * .7); }
     this.hits = this.hits.filter(h => now - h.t < 650); for (const h of this.hits) { const q = (now - h.t) / 650; g.globalAlpha = (1 - q) * .8; g.beginPath(); g.arc(X(h.x), Z(h.z), h.r * k * (.6 + q * .9), 0, 7); g.fillStyle = '#ffb347'; g.fill(); g.globalAlpha = 1; }
   }
 }

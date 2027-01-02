@@ -81,7 +81,7 @@ function lanes() {
   // the road a soldier takes, first team on the top road; the other three are the same road turned
   const road = [[8, 4], [5, 4], [3.2, 6], [3.2, 26.5], [3.2, 47], [5, 49], [8, 49], [14, 47.6]].map(([r, c]) => [M.cx(c), M.cz(r)]), down = R => R.map(([x, z]) => [x, -z]), over = R => R.map(([x, z]) => [-x, z]); M.roads = [[road, down(road)], [over(road), down(over(road))]]; return M;
 }
-function yard() { const M = build('yard', YARD.map(r => [...r])); M.home = [{ x: 0, z: 2.6 }, { x: 0, z: -2.6 }]; M.towers = []; return M; }
+function yard() { const M = build('yard', YARD.map(r => [...r])); M.home = [{ x: -2, z: 1.7 }, { x: 2, z: -1.7 }]; M.towers = []; return M; }
 /** The model room: nothing but open ground, wide enough to walk round somebody. */
 function stage() { const N = 31, M = build('stage', Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, c) => !r || !c || r === N - 1 || c === N - 1 ? '#' : '.'))); M.home = [{ x: 0, z: 0 }, { x: -5, z: 0 }]; M.towers = []; return M; }
 const made = {}; export const getMap = name => made[name] ||= { lanes, yard, stage, maze }[name]();

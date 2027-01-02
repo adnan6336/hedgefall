@@ -33,10 +33,17 @@ export class Online {
   constructor(net, m, app) {
     this.net = net; this.app = app; this.me = m.me; this.S = new Mirror({ seed: 1, mode: m.b.mode, length: m.b.len, goal: m.b.goal, wipes: m.b.need, heroes: m.w.map(w => ({ key: w.key, name: w.name, bot: w.bot, team: w.team })) }, m.me);
     this.snaps = []; this.seq = 1 + Math.floor(performance.now() * .06); this.pend = []; this.out = []; this.due = []; this.off = []; this.delay = .1; this.rt = null; this.acked = 0; this.quiet = 0; this.stat = { fix: 0 }; this.late = []; this.ahead = 0; this.aimed = new Set(); /* shots on their way to me */ this.base = performance.now() / 1000 - m.b.T / 1000;
-    const S = this.S; S.drops = m.b.dn.map(dropIn); this.adopt(m.b); m.b.h.forEach((a, i) => heroIn(S.heroes[i], a, true)); S.t = m.b.T / 1000; this.latest = { ...m.b, at: performance.now() / 1000 }; meIn(S.heroes[this.me], m.my); S.heroes[this.me].ox = S.heroes[this.me].oz = 0;
+    const S = this.S; S.drops = m.b.dn.map(dropIn); this.adopt(m.b); m.b.h.forEach((a, i) => heroIn(S.heroes[i], a, true)); S.t = m.b.T / 1000; this.latest = { ...m.b, my: m.my, at: performance.now() / 1000 }; meIn(S.heroes[this.me], m.my); S.heroes[this.me].ox = S.heroes[this.me].oz = 0;
   }
   /** Who plays whom. True when a hero or a side changed, which only happens in the practice arena. */
-  names(w) { let fresh = false; w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; if (h.key !== q.key || h.team !== q.team) { this.S.recast(h, q.key); h.team = q.team; fresh = true; } }); return fresh; }
+  names(w) { let fresh = false; w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; if (h.key !== q.key || h.team !== q.team) { this.S.recast(h, q.key); h.team = q.team; fresh = true; if (i === this.me) this.fresh = false; /* the last report still speaks of the old hero: if he was digging, the new one cannot carry on with that */ } }); return fresh; }
+  /** In the practice arena: from now on my hands move another hero. Everybody goes on from exactly where my screen shows him. */
+  turn(m) {
+    const S = this.S, a = S.heroes[this.me], b = S.heroes[m.me], N = this.latest, at = h => [h.x + (h.ox || 0), h.z + (h.oz || 0)], from = [[a, at(a)], [b, at(b)]];
+    for (const e of this.due) this.own(e, this.late); this.due = []; S.ghosts = S.ghosts.filter(g => g.sid); this.me = S.me = b.id; this.pend = []; this.out = []; this.aimed.clear(); this.ahead = 0; this.fresh = this.wasHit = false; this.names(m.w);
+    heroIn(a, N.h[a.id], true); a.line = []; a.item = a.peek = null; heroIn(b, N.h[b.id], true); meIn(b, m.my); S.saidN = S.swungN = b.combo; this.latest = { ...N, my: m.my }; this.world(0, this.late);
+    for (const [h, [x, z]] of from) { h.ox = x - h.x; h.oz = z - h.z; if (Math.hypot(h.ox, h.oz) > 6) h.ox = h.oz = 0; } this.ease = performance.now() + 900; // what is shown of me runs ahead and of others behind: the difference melts away
+  }
   driven(h) { return h.dead > 0 || h.froz || !!h.pull || h.act && h.act.k === 'cuts'; } // the room carries me; do not guess
 
   /** Whom have I clicked on? The room then tells me what he can do right now. id: -1 for nobody. */
@@ -55,17 +62,17 @@ export class Online {
     // 2. this tick's hands: shown now, sent in a moment
     const a = packIn(u), v = readIn(a); this.seq++; this.pend.push([this.seq, v]); if (this.pend.length > 90) this.pend.shift(); this.out.push(a); const hot = v.q || v.e || v.r || v.item || v.use || v.uq || v.ue || v.ur || v.cmd || v.hit && !this.wasHit; this.wasHit = v.hit; if (hot || this.out.length >= 3) this.flush();
     this.app.view.snap(); if (!this.driven(h) && !S.over) { S.live = true; S.rtt = (this.net.rtt || 0) / 1000; S.mine(v, dt, this.app.orders); S.live = false; }
-    const k = Math.exp(-(11 - 6 * Math.min(1, Math.max(0, S.rtt - .12) * 4)) * dt); h.ox *= k; h.oz *= k; // the longer the line, the softer the corrections
+    const k = Math.exp(-(11 - 6 * Math.min(1, Math.max(0, S.rtt - .12) * 4)) * dt); h.ox *= k; h.oz *= k; /* the longer the line, the softer the corrections */ if (this.S.mode === 'drill') for (const q of S.heroes) if (q !== h && (q.ox || q.oz)) { q.ox *= k; q.oz *= k; }
     // 3. everyone else, a moment ago
     const ev = [...this.late, ...S.said]; this.late = []; this.world(dt, ev); for (const e of this.due) this.own(e, ev); this.due = []; this.fly(dt); return ev;
   }
-  flush() { if (!this.out.length) return; this.net.send({ t: 'i', n: this.seq - this.out.length + 1, u: this.out }); this.out = []; }
+  flush() { if (!this.out.length) return; this.net.send({ t: 'i', n: this.seq - this.out.length + 1, u: this.out, ...(this.S.mode === 'drill' ? { h: this.me } : {}) }); this.out = []; }
   correct(h) {
     const S = this.S, b = this.latest, x = h.x, z = h.z, was = this.driven(h); heroIn(h, b.h[this.me], false); meIn(h, b.my); if (b.my[15]) this.app.orders.take(b.my[15]); S.lag = Math.min(.5, Math.max(0, b.T / 1000 + this.pend.length * TICK - (this.rt ?? b.T / 1000))); this.acked = b.a; while (this.pend.length && this.pend[0][0] <= b.a) this.pend.shift();
     if (!this.driven(h)) for (const [, u] of this.pend) { S.mine(u, TICK, this.app.orders); }
     // an act that the room began before I did, or one that only came up while replaying, still has to be seen; one that never happened does not count
     if (h.combo >= S.saidN) this.ahead = 0; else if (++this.ahead > 5) { this.ahead = 0; S.saidN = h.combo; S.swungN = Math.min(S.swungN, h.combo); } if (h.combo > S.saidN) { S.saidN = h.combo; const c = h.act; if (c && !c.done && c.k !== 'cuts') this.late.push({ t: 'act', id: h.id, k: c.k, n: h.combo, wind: Math.max(.05, c.w - c.t), item: c.item, aim: c.aim }); }
-    const ex = x - h.x + h.ox, ez = z - h.z + h.oz, d = Math.hypot(ex, ez); this.stat.fix = Math.max(this.stat.fix * .98, Math.hypot(x - h.x, z - h.z)); if (d < 2.6 || was && d < 3.5) { h.ox = ex; h.oz = ez; } else h.ox = h.oz = 0;
+    const ex = x - h.x + h.ox, ez = z - h.z + h.oz, d = Math.hypot(ex, ez); this.stat.fix = Math.max(this.stat.fix * .98, Math.hypot(x - h.x, z - h.z)); if (d < 2.6 || d < 6 && performance.now() < this.ease /* see turn() */ || was && d < 3.5) { h.ox = ex; h.oz = ez; } else h.ox = h.oz = 0;
   }
   own(e, ev) { // something I did or that happened to me
     const S = this.S; if (e.t === 'act') { if (e.n <= S.saidN) return; S.saidN = e.n; } else if (e.t === 'cancel') { if (e.n < S.saidN) return; } else if (e.t === 'swing') { if (e.c <= S.swungN) { if (!e.n) return; e = { ...e, t: 'landed' }; } else S.swungN = e.c; }

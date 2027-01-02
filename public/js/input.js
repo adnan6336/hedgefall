@@ -55,6 +55,8 @@ export class Input {
   go() { if (this.armed) { this.edge[this.armed.a] = true; this.armed = null; } }
   /** An attack click was made. While the key stays down, the next click is one too. */
   shot() { this.aimed = true; this.aim = !!this.k[this.keys.aim]; }
+  /** Another hero is mine now: what was meant for the last one is off. Keys and buttons that are down stay down. */
+  change() { this.edge = {}; this.tap = this.aim = false; this.armed = this.spot = null; this.clicks = []; this.learn = []; if (this.press2) { this.press2.off = true; this.press2.f = null; } }
   reset() { this.edge = {}; this.tap = this.aim = false; this.armed = this.spot = null; this.clicks = []; this.learn = []; this.press2 = null; this.k = {}; this.m.down = this.m.right = this.m.used = false; }
   /** The best thing to hit without a pointer: close, and roughly ahead. */
   ahead(h, foes, mx, mz) {

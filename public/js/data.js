@@ -47,7 +47,7 @@ export const INFO = {
 export const ITEM = {
   flask: ['Life Flask', 'Drink it and your health is full again.'], cloak: ['Shade Cloak', 'Only towers can see you for a while, and you run faster. Attacking ends it.'], fury: ['Double Damage', 'Everything you do hurts twice as much.'], ghost: ['Ghost Step', 'Walk straight through hedges, stones and people.'], shove: ['Shove Staff', 'A mighty push where you point, over any hedge. Get in, or get out.'],
   bomb: ['Boom Gourd', 'Throw it. Big blast, big shove.'], snare: ['Snare Vine', 'Lay a hidden trap that holds a hero in place.'], boots: ['Winged Boots', 'Run much faster. Shakes off slows and traps.'], bark: ['Bark Shield', 'Soaks up damage before your health does.'], bell: ['Swap Bell', 'Trade places with an enemy in sight and stun them.'],
-  giant: ['Giant Seed', 'Grow huge: more health, more damage, tougher skin.'], comet: ['Pocket Comet', 'Call a comet down anywhere in the garden. Click the place, or click on the small map.'],
+  giant: ['Giant Seed', 'Grow huge: more health, more damage, tougher skin.'], comet: ['Pocket Comet', 'Call a comet down anywhere in the garden. Click the place, or click on the small map. Opponents get no warning.'],
 };
 
 // ---------- exact numbers, always read from the rules, so the text can never be out of date
