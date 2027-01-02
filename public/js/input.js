@@ -1,6 +1,6 @@
 // Keyboard, mouse, gamepad and touch all end up as the same small command: steer, point, press, order (see orders.js).
 // Every key can be changed. How a skill is aimed depends on its type in rules.js: unit, line, area, place, dir or self.
-import { SKILLS, ITEM, AIM, READY, skill, rankOf } from './rules.js';
+import { SKILLS, ITEM, AIM, READY, skill } from './rules.js';
 import { EDGES } from './carry.js';
 import { closest } from './orders.js';
 /** The keys, in the order the settings show them. */
@@ -11,7 +11,6 @@ export const PRESETS = {
 };
 const NAMES = { Space: 'Space', Enter: 'Enter', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Tab: 'Tab', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', Backspace: 'Back' };
 export const keyName = c => !c ? '' : NAMES[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
-const HOLD = .2; // seconds: a shorter press is a click, a longer one keeps attacking where you point
 const GRIP = .09, TAP = .12; // dragging the map with the right button: see pulled()
 
 export class Input {
@@ -21,10 +20,10 @@ export class Input {
     this.armed = null; // a skill is being aimed: { a, by }. by: 'key' goes off when the key comes up, 'click' at the next click
     this.cast = 'hold'; // hold: shows while the key is down · now: at once · click: press, then click
     this.next = true; // auto attack: when one falls, on to the next close by
-    this.arrows = 'walk'; this.edgePan = true; this.edgeV = 22; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {}; this.things = () => []; this.clicks = []; this.press0 = null; this.press2 = null; this.hover = null; this.W = { x: 0, y: 0, in: false, ui: false };
+    this.arrows = 'walk'; this.edgePan = true; this.edgeV = 22; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {}; this.things = () => []; this.clicks = []; this.learn = []; this.press2 = null; this.hover = null; this.W = { x: 0, y: 0, in: false, ui: false };
     const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), now = () => performance.now() / 1000, stamp = e => { const a = e.timeStamp / 1000, b = now(); return a > b - 1 && a <= b ? a : b; /* when the hand did it, not when I hear of it */ }, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     addEventListener('keydown', e => {
-      if (typing(e)) return; if (this.onKey(e.code, e)) { e.preventDefault(); return; } if (!this.on || e.metaKey || e.ctrlKey && !/^Control/.test(e.code)) return; const K = this.keys; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
+      if (typing(e)) return; if (this.onKey(e.code, e)) { e.preventDefault(); return; } if (this.on && (e.shiftKey || e.ctrlKey) && !e.metaKey) { const a = ['q', 'e', 'r'].find(q => this.keys[q] === e.code); if (a && (e.ctrlKey || this.grow(a))) { e.preventDefault(); if (!e.repeat && this.grow(a)) this.learn.push(a); return; } } /* as in Dota: Ctrl and the key of a skill raise it. Shift does the same, for browsers that keep Ctrl for themselves */ if (!this.on || e.metaKey || e.ctrlKey && !/^Control/.test(e.code)) return; const K = this.keys; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
       this.k[e.code] = true; if (e.code === K.hit) this.tap = true; if (e.code === K.aim) { if (this.armed?.by === 'key') this.go(); this.aim = true; this.aimed = false; this.armed = null; } if (e.code === K.stop) this.stop = true; for (const a of EDGES) if (K[a] && K[a] === e.code) this.down(a);
     });
     addEventListener('keyup', e => { this.k[e.code] = false; if (e.code === 'KeyH' || e.code === 'F1') this.k[this.keys.home] = false; if (e.code === this.keys.aim && this.aimed) this.aim = false; const A = this.armed; if (A && A.by === 'key' && e.code === this.keys[A.a]) this.go(); }); addEventListener('blur', () => { this.k = {}; this.m.down = this.m.right = false; this.lost = true; this.armed = null; this.W.in = false; });
@@ -38,7 +37,10 @@ export class Input {
   key(a) { return keyName(this.keys[a]); }
   /** How the skill or treasure under this key is aimed right now, or '' when there is nothing. */
   type(a) { const h = this.hero; return !h ? '' : a === 'item' ? h.item ? AIM[h.item] || 'self' : '' : a === 'use' ? 'self' : SKILLS[h.key][a].type; }
-  spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : skill(h.key, a, Math.max(1, rankOf(a, h.lvl))); }
+  spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : skill(h.key, a, Math.max(1, this.rank(a))); }
+  rank = () => 1; // the level of one of my skills
+  pick = () => {}; // a left click on somebody or on the ground: see look.js
+  grow = () => false; // may this skill be raised right now?
   /** A skill key went down. */
   down(a) {
     this.aim = false; const T = this.type(a), h = this.hero, soon = h && (a === 'item' ? h.item : a !== 'use' && h.cd[a] <= READY && this.can?.(a)); if (this.armed?.a === a) { this.armed = null; return; } const c = this.armed?.by === 'click' ? this.clicks.findIndex(c => c.b === 0 && !c.map) : -1; if (c >= 0) this.clicks.splice(c, 1); if (c >= 0 || this.armed?.by === 'key') this.go(); this.armed = null; // the next key comes down before the first one is up: the first skill goes off now, it is not forgotten
@@ -49,7 +51,7 @@ export class Input {
   go() { if (this.armed) { this.edge[this.armed.a] = true; this.armed = null; } }
   /** An attack click was made. While the key stays down, the next click is one too. */
   shot() { this.aimed = true; this.aim = !!this.k[this.keys.aim]; }
-  reset() { this.edge = {}; this.tap = this.aim = false; this.armed = null; this.clicks = []; this.press0 = this.press2 = null; this.k = {}; this.m.down = this.m.right = this.m.used = false; }
+  reset() { this.edge = {}; this.tap = this.aim = false; this.armed = null; this.clicks = []; this.learn = []; this.press2 = null; this.k = {}; this.m.down = this.m.right = this.m.used = false; }
   /** The best thing to hit without a pointer: close, and roughly ahead. */
   ahead(h, foes, mx, mz) {
     let b = null, bs = 1e9; const R = Math.max(h.b.atk.range || 0, 7), mv = mx || mz ? Math.atan2(mx, mz) : h.yaw; for (const f of foes) { if (f.soft === false) continue; const d = Math.hypot(f.x - h.x, f.z - h.z); if (d > R + 1.5) continue; const a = Math.abs(((Math.atan2(f.x - h.x, f.z - h.z) - mv + 9.4248) % 6.2832) - 3.1416), s = d + a * 1.6 + (f.w || 0); if (s < bs) { bs = s; b = f; } } return b;
@@ -64,16 +66,16 @@ export class Input {
     if (this.touch.on) { if (Math.hypot(this.touch.mx, this.touch.mz) > .12) { mx = this.touch.mx; mz = this.touch.mz; } hit = hit || this.touch.atk; }
     const g = navigator.getGamepads ? [...(navigator.getGamepads() || [])].find(p => p && p.connected) : null; if (g) { const ax = g.axes, B = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .4), E = (i, a) => { const d = B(i); if (d && !this.padPrev[i]) this.edge[a] = true; this.padPrev[i] = d; if (d) this.padT = t; }; if (Math.hypot(ax[0], ax[1]) > .22) { mx = ax[0]; mz = ax[1]; this.padT = t; } if (Math.hypot(ax[2] || 0, ax[3] || 0) > .35) { this.padAim = Math.atan2(ax[2], ax[3]); this.padT = t; aim = { x: h.x + Math.sin(this.padAim) * 7, z: h.z + Math.cos(this.padAim) * 7 }; } if (B(7)) { hit = true; this.padT = t; } E(2, 'q'); E(3, 'e'); E(1, 'r'); E(4, 'item'); E(5, 'item'); E(0, 'use'); }
     const pad = this.padT && t - this.padT < 2, mouse = !pad && !this.touch.on && (t - this.m.t < 1.6 || this.m.down || this.m.used || this.m.t > 0);
-    // clicks: on somebody, on the ground, or held down
+    // clicks
     if (this.stop) { this.stop = this.aim = false; this.armed = null; this.edge = {}; v.cmd = ['x', 1]; }
     for (const c of this.clicks) {
-      if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); this.press0 = null; continue; } // on the small map
-      if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; this.press0 = null; if (c.b === 2) this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
+      if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); continue; } // on the small map
+      if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; if (c.b === 2) this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
       const f = view.under(c.x, c.y, foes); if (c.b === 2) { this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, f, p: view.ground(c.x, c.y), off: this.aim }; this.aim = false; continue; }
-      if (this.aim && !c.touch) { const q = this.near(view, c.x, c.y, foes) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 2] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.press0 = null; this.shot(); continue; } if (f) { v.cmd = ['a', f.k, f.id, this.next ? 4 : 0]; view.mark(f.x, f.z, true); this.press0 = null; continue; }
-      if (c.touch) v.cmd = ['x']; else this.press0 = { t, p: view.ground(c.x, c.y) };
+      if (this.aim && !c.touch) { const q = this.near(view, c.x, c.y, foes) || view.ground(c.x, c.y); v.cmd = q.k ? ['a', q.k, q.id, 2] : ['c', q.x, q.z]; view.mark(q.x, q.z, true); this.shot(); continue; } if (!c.touch) { this.pick(c.x, c.y); continue; } // the left button only looks, as in Dota
+      if (f) { v.cmd = ['a', f.k, f.id, this.next ? 4 : 0]; view.mark(f.x, f.z, true); } else v.cmd = ['x'];
     } this.clicks = [];
-    const p0 = this.press0; if (p0 && !this.m.down) { this.press0 = null; if (t - p0.t < HOLD) { v.cmd = ['w', p0.p.x, p0.p.z]; view.mark(p0.p.x, p0.p.z); } } else if (p0 && t - p0.t >= HOLD) { if (!p0.on) { p0.on = true; v.cmd = ['x']; } v.hit = v.near = true; }
+    if (this.learn.length && !this.wait) v['u' + this.learn.shift()] = true;
     // right button: a click attacks or walks when it comes up; held and dragged, it moves the camera and orders nothing
     const p2 = this.press2; if (p2) {
       if (!p2.on && this.m.right && this.pulled(p2, t)) { p2.on = true; p2.was = view.keep(); view.grab(p2.x, p2.y); } if (p2.on) view.drag(this.m.x, this.m.y);
@@ -101,7 +103,7 @@ export class Input {
   /** The camera at the edge of the screen, or with the arrow keys. */
   scroll(view, dt, walk, arrow) {
     let x = 0, z = 0; if (!walk) { x = arrow('ArrowRight') - arrow('ArrowLeft'); z = arrow('ArrowDown') - arrow('ArrowUp'); }
-    const W = this.W; if (this.edgePan && W.in && !this.touch.on && !this.press2?.on && !(this.m.down && this.press0)) { const e = W.ui ? 2 : 22, w = innerWidth, h = innerHeight; if (W.x < e) x = -1; else if (W.x > w - 1 - e) x = 1; if (W.y < e) z = -1; else if (W.y > h - 1 - e) z = 1; }
+    const W = this.W; if (this.edgePan && W.in && !this.touch.on && !this.press2?.on) { const e = W.ui ? 2 : 22, w = innerWidth, h = innerHeight; if (W.x < e) x = -1; else if (W.x > w - 1 - e) x = 1; if (W.y < e) z = -1; else if (W.y > h - 1 - e) z = 1; }
     if (x || z) { const q = this.edgeV * dt / Math.hypot(x, z); view.pan(x * q, z * q); } this.panning = !!(x || z);
     const hold = this.keys.home && this.k[this.keys.home]; this.homeT = hold ? (this.homeT || 0) + dt : 0; if (this.homeT > .22) view.home(true, true); // held down, it keeps the camera on the hero
   }

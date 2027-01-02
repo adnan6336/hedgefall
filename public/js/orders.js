@@ -36,7 +36,7 @@ export class Orders {
   /** From a player's hands to what his hero does this tick.
    *  v: mx, mz steering by hand · ax, az where the pointer is · hit: fight whoever is near the pointer · q, e, r, item, use · tg: whom a skill is for · cmd: a new order */
   read(h, v, dt) {
-    const S = this.S, steer = !!(v.mx || v.mz), u = { ax: v.ax, az: v.az, use: !!v.use, mx: v.mx || 0, mz: v.mz || 0 }; if (v.cmd) this.give(v.cmd); if (h.dead > 0) { this.clear(); return u; }
+    const S = this.S, steer = !!(v.mx || v.mz), u = { ax: v.ax, az: v.az, use: !!v.use, mx: v.mx || 0, mz: v.mz || 0 }; for (const k of ['uq', 'ue', 'ur']) if (v[k]) u[k] = true; this.veil(h); if (v.cmd) this.give(v.cmd); if (h.dead > 0) { this.clear(); return u; }
     if (v.cmd && v.cmd[0] === 'x' && v.cmd[1]) u.halt = true; let other = false; for (const k of ['q', 'e', 'r', 'item']) if (v[k]) { if (v.tg && S.unit(h, k) && (k === 'item' || h.cd[k] <= READY)) this.spell = { k, tg: v.tg }; else { u[k] = other = true; if (this.spell?.k === k) this.spell = null; } }
     if (this.foe?.held && !v.hit) this.foe = null; if (v.hit && !this.foe) { const f = this.pick(h, v); if (f) { this.attack(f, !v.near); this.foe.held = !!v.near; } } // held on the ground: only as long as the button is down
     const p = this.spell; if (p && !other) { // somebody further away than the skill reaches: walk up first. Another skill in between goes off on its own
@@ -45,6 +45,8 @@ export class Orders {
     }
     const o = this.step(h, dt, steer); if (o) { if (!steer) { u.mx = o.mx; u.mz = o.mz; u.look = o.look; } u.atk = o.atk; } if (!this.foe) u.drop = true; return u;
   }
+  /** He has just become invisible: every attack from before is over, or his own orders would give him away while he runs. Only a new order attacks. */
+  veil(h) { const on = h.invis > 0; if (on && !this.veiled) { this.foe = null; /* on guard he waits anyway until he can be seen again */ if (this.goal?.atk && !this.goal.done && !this.goal.post) this.goal = { x: this.goal.x, z: this.goal.z }; } this.veiled = on; }
   /** Whom does somebody mean who just holds the attack button? Close to the pointer if there is one, else close to the hero and roughly ahead. */
   pick(h, v) {
     const S = this.S, R = S.reach(h) + (h.b.atk.melee ? 2.2 : .8), dir = v.mx || v.mz ? Math.atan2(v.mx, v.mz) : h.yaw; let b = null, bs = 1e9; for (const f of S.foesOf(h)) { if (f.soft === false) continue; const d = Math.hypot(f.x - h.x, f.z - h.z) - f.r; if (d > R) continue; const turn = Math.abs(((Math.atan2(f.x - h.x, f.z - h.z) - dir + 9.4248) % 6.2832) - 3.1416), s = (v.near ? Math.hypot(f.x - v.ax, f.z - v.az) * 1.4 : d + turn * 1.2) + (f.w || 0); if (s < bs) { bs = s; b = f; } } return b;

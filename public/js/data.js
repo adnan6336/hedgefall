@@ -1,5 +1,5 @@
 // Names, colours, descriptions, icons and exact numbers for heroes, skills and items.
-import { ORDER, HEROES, SKILLS, ITEM as IT, OPENS, RANKS, GROW, AIM, skill, rankOf } from './rules.js';
+import { ORDER, HEROES, SKILLS, ITEM as IT, OPENS, GATE, GROW, AIM, skill } from './rules.js';
 export { ORDER };
 const I = (s) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`, F = 'fill="currentColor" stroke="none"';
 export const INFO = {
@@ -8,7 +8,7 @@ export const INFO = {
     e: ['Second Hand', 'A clock hand sweeps full circle around you. Everyone it touches is hurt and slowed.', I('<circle cx="24" cy="24" r="17"/><path d="M24 24V11M24 24l8 5"/>')],
     r: ['Stopped Clock', 'Time stops in a bubble where you point. Only you and your team can move inside.', I('<path d="M6 38a18 18 0 0136 0z"/><path d="M19 24v8M29 24v8"/>')] } },
   fathom: { name: 'Fathom', role: 'Grappler', line: 'A deep-sea diver far from the sea. Throws his own anchor.', color: '#ffd24a', ink: '#5a3a00', stats: [5, 3, 1], skills: {
-    q: ['Cast Anchor', 'Throw the anchor. The first hero it hits is dragged back to you. Hedges stop it.', I('<circle cx="24" cy="9" r="4"/><path d="M24 13v27M15 20h18M8 28c1 8 8 12 16 12s15-4 16-12M8 28l-3 5M8 28l5 3M40 28l3 5M40 28l-5 3"/>')],
+    q: ['Cast Anchor', 'Throw the anchor. It flies through hedges, rocks and everything else. The first hero it hits is dragged back to you.', I('<circle cx="24" cy="9" r="4"/><path d="M24 13v27M15 20h18M8 28c1 8 8 12 16 12s15-4 16-12M8 28l-3 5M8 28l5 3M40 28l3 5M40 28l-5 3"/>')],
     e: ['Bubble Brew', 'Bubbles burst around you, hurting and slowing. You also take less damage.', I('<circle cx="17" cy="29" r="10"/><circle cx="34" cy="17" r="7"/><circle cx="35" cy="36" r="4"/><path d="M12 26c1-2 3-3 5-3"/>')],
     r: ['Undertow', 'Spin with the anchor out and drag everyone nearby into the whirlpool.', I('<path d="M24 24c0-3 5-3 5 1s-8 6-11 1 1-13 9-12 13 10 8 17-17 9-23 3S7 14 14 9"/>')] } },
   flick: { name: 'Flick', role: 'Ambusher', line: 'A chameleon pickpocket. Hits hardest from behind.', color: '#ff6b95', ink: '#5a0f2c', stats: [2, 5, 5], skills: {
@@ -68,9 +68,9 @@ const F2 = {
 export const TYPE = { unit: ['One hero', 'Follows them and always arrives. Only a leap, a push, hiding or a shield gets out of it.'], line: ['Straight line', 'Hits what is in its way, so it can miss. Aim it.'], area: ['Area', 'Everybody in the circle.'], place: ['A spot', 'Goes where you point.'], dir: ['Direction', 'Only the direction counts.'], self: ['No aim', 'Works at once, on you or around you.'] };
 /** Four texts that differ only in their numbers become one: "90 / 120 / 150 / 180 a second". The one that counts now is marked. */
 const merge = (L, now) => { const P = L.map(t => String(t).split(/(\d+(?:\.\d+)?)/)); if (P.some(p => p.length !== P[0].length)) return L[Math.max(0, now - 1)]; return P[0].map((t, i) => P.every(p => p[i] === t) ? t : P.map((p, n) => n + 1 === now ? `<b>${p[i]}</b>` : p[i]).join(' / ')).join(''); };
-/** Everything a hover box shows for a skill, at a given level of the hero. rank: the level of the skill, 0 while it is closed · next: when it gets better. */
-export function skillFacts(hero, s, lvl = 1) {
-  const T = INFO[hero].skills[s], rank = rankOf(s, lvl), K = RANKS[s].map((_, n) => skill(hero, s, n + 1)), F = K.map(k => F2[hero + '.' + s](k, lvl)); return { name: T[0], text: T[1], cool: merge(K.map(k => sec(k.c)), rank), opens: OPENS[s], open: rank > 0, rank, next: RANKS[s][rank], at: RANKS[s], type: TYPE[K[0].type], rows: F[0].map(([n], i) => [n, merge(F.map(f => f[i][1]), rank)]) };
+/** Everything a hover box shows for a skill. lvl: the level of the hero · rank: the level of the skill, 0 while it is closed · next: the hero level it takes to raise it again. */
+export function skillFacts(hero, s, lvl = 1, rank = 0) {
+  const T = INFO[hero].skills[s], K = GATE[s].map((_, n) => skill(hero, s, n + 1)), F = K.map(k => F2[hero + '.' + s](k, lvl)); return { name: T[0], text: T[1], cool: merge(K.map(k => sec(k.c)), rank), opens: OPENS[s], open: rank > 0, rank, next: GATE[s][rank], at: GATE[s], type: TYPE[K[0].type], rows: F[0].map(([n], i) => [n, merge(F.map(f => f[i][1]), rank)]) };
 }
 const I2 = { bomb: k => [['Damage', k.dmg], ['Radius', n1(k.r)], ['Range', n1(k.range)]], snare: k => [['Damage', k.dmg], ['Holds for', sec(k.root)], ['Lies ready', sec(k.t)]], boots: k => [['Speed', `+${pc(k.fast)}`], ['Lasts', sec(k.t)]], bark: k => [['Soaks up', k.hp], ['Lasts', sec(k.t)]], bell: k => [['Range', n1(k.range)], ['Stun', sec(k.stun)]],
   shove: k => [['Push', n1(k.range)]], cloak: k => [['Hidden for', sec(k.t)], ['Speed', `+${pc(SKILLS.flick.q.fast)}`]], ghost: k => [['Lasts', sec(k.t)]], flask: () => [['Heals', 'Everything']], fury: k => [['Damage', `× ${k.times}`], ['Lasts', sec(k.t)]], giant: k => [['Health', `+${pc(k.hp)}`], ['Damage', `+${pc(k.dmg)}`], ['You take', `${pc(k.cut)} less`], ['Lasts', sec(k.t)]], comet: k => [['Damage', k.dmg], ['Radius', n1(k.r)], ['Lands after', sec(k.wait)], ['Range', n1(k.range)]] };

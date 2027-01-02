@@ -6,7 +6,7 @@ const COLS = [['lvl', 'Level'], ['kills', 'Takedowns'], ['deaths', 'Falls'], ['a
 /** How good a line is: 3 bars, 2 or 1. */
 export const bars = ms => ms < 90 ? 3 : ms < 180 ? 2 : 1;
 export class Board {
-  constructor(app) { this.app = app; this.pin = false; this.key = ''; this.t = 0; $('#score').addEventListener('click', () => { this.pin = !this.pin; }); } // with a finger: tap the scores at the top
+  constructor(app) { this.app = app; this.pin = false; this.key = ''; this.t = 0; for (const s of ['#score', '#clock']) $(s).addEventListener('click', e => { if (!e.target.closest('.sc')) this.pin = !this.pin; }); } // with a finger: tap the clock at the top
   /** What the room knows and my own screen cannot: [damage, healing, assists, creeps, ping] of every hero. */
   take(L) { const S = this.app.sim; if (S && Array.isArray(L)) L.forEach((q, i) => { const h = S.heroes[i]; if (h && q) { h.dealt = q[0]; h.healed = q[1]; h.assists = q[2]; h.creeps = q[3]; h.ms = q[4]; } }); this.t = 0; }
   line(h) { // the last column

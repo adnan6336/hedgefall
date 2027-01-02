@@ -3,7 +3,7 @@
 //  - everyone else is shown a moment late, so their movement can be drawn as a smooth line between two reports;
 //  - things I caused (hits, arrows) are shown the moment the room confirms them.
 import { Sim, ITEM, SIEGE } from './sim.js'; import { SKILLS } from './rules.js';
-import { packIn, readIn, heroIn, meIn, dropIn, TICK } from './wire.js';
+import { packIn, readIn, heroIn, meIn, dropIn, lookIn, TICK } from './wire.js';
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = (b - a) % 6.28319; if (d > Math.PI) d -= 6.28319; if (d < -Math.PI) d += 6.28319; return a + d * t; };
 const MINE = new Set(['act', 'swing', 'shoot', 'cancel']); // what my own screen may announce before the room does
 
@@ -24,7 +24,7 @@ class Mirror extends Sim {
     else if (a.k === 'item') { const it = a.item; if (it === 'boots') { h.haste = ITEM.boots.t; h.slowT = h.root = 0; } else if (it === 'shove') this.shove(h, a.aim); else if (it === 'ghost') { h.phase = ITEM.ghost.t; h.root = 0; } else if (it === 'cloak') h.invis = ITEM.cloak.t; else if (it === 'fury') h.fury = ITEM.fury.t; if (this.live) h.item = null; }
   }
   mine(v, dt, ord) { // one tick of my hero, by the same rules and the same orders the room uses
-    const h = this.heroes[this.me], u = ord.read(h, v, dt); this.stepHero(h, u, dt); for (const z of this.zones) if (z.kind === 'whirl' && this.heroes[z.owner].team !== h.team && h.guard <= 0 && !h.run && Math.hypot(z.x - h.x, z.z - h.z) < z.r + h.r) this.drag(z, h, dt);
+    const h = this.heroes[this.me], u = ord.read(h, v, dt); for (const k of ['q', 'e', 'r']) if (u['u' + k]) this.raise(h, k); this.stepHero(h, u, dt); for (const z of this.zones) if (z.kind === 'whirl' && this.heroes[z.owner].team !== h.team && h.guard <= 0 && !h.run && Math.hypot(z.x - h.x, z.z - h.z) < z.r + h.r) this.drag(z, h, dt);
     if (this.solidBody(h)) for (const o of this.heroes) if (o !== h && this.solidBody(o)) { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || .01, q = h.r + o.r, w = o.team === h.team ? .3 : .5; if (d < q) this.move(h, dx / d * (q - d) * w, dz / d * (q - d) * w, h.r); }
   }
 }
@@ -39,8 +39,10 @@ export class Online {
   names(w) { let fresh = false; w.forEach((q, i) => { const h = this.S.heroes[i]; h.name = q.name; h.bot = q.bot; if (h.key !== q.key || h.team !== q.team) { this.S.recast(h, q.key); h.team = q.team; fresh = true; } }); return fresh; }
   driven(h) { return h.dead > 0 || h.froz || !!h.pull || h.act && h.act.k === 'cuts'; } // the room carries me; do not guess
 
+  /** Whom have I clicked on? The room then tells me what he can do right now. id: -1 for nobody. */
+  watch(id) { this.net.send({ t: 'look', i: id }); }
   report(b) { // a report arrived
-    const now = performance.now() / 1000, T = b.T / 1000; b.at = now; for (const q of b.s) if (q[9] === this.me + 1) this.aimed.add(q[0]); if (this.aimed.size > 60) this.aimed.clear(); this.latest = b; this.snaps.push(b); while (this.snaps.length > 90) { const o = this.snaps.shift(); if (!o.seen) { this.finds(o); if (o.e && o.e.some(e => e.t === 'over')) this.S.over = true; } } if (this.due.length > 60) this.due = []; this.fresh = true;
+    const now = performance.now() / 1000, T = b.T / 1000; b.at = now; if (b.v) { const q = lookIn(b.v), h = this.S.heroes[q.id]; if (h) h.peek = { ...q, at: now }; } for (const q of b.s) if (q[9] === this.me + 1) this.aimed.add(q[0]); if (this.aimed.size > 60) this.aimed.clear(); this.latest = b; this.snaps.push(b); while (this.snaps.length > 90) { const o = this.snaps.shift(); if (!o.seen) { this.finds(o); if (o.e && o.e.some(e => e.t === 'over')) this.S.over = true; } } if (this.due.length > 60) this.due = []; this.fresh = true;
     this.off.push(now - T); if (this.off.length > 90) this.off.shift(); const s = [...this.off].sort((a, z) => a - z), lo = s[0], hi = s[Math.floor(s.length * .95)]; this.base = lo; const want = Math.min(.45, Math.max(.055, .045 + (hi - lo) * 1.15)); this.delay += (want - this.delay) * (want > this.delay ? .25 : .02);
     if (b.e) { const wait = []; for (const e of b.e) { const own = e.id === this.me && e.t !== 'level' || e.src === this.me && e.t === 'hurt' || (e.t === 'shotend' || e.t === 'miss') && this.S.ghosts.some(g => g.sid === e.s) || e.t === 'shotend' && this.aimed.has(e.s); (own ? this.due : wait).push(e); } b.e = wait; }
   }
@@ -51,7 +53,7 @@ export class Online {
     // 1. correct my hero with the newest report, then replay what the room had not seen yet
     if (this.fresh) { this.fresh = false; this.correct(h); } S.now = this.server();
     // 2. this tick's hands: shown now, sent in a moment
-    const a = packIn(u), v = readIn(a); this.seq++; this.pend.push([this.seq, v]); if (this.pend.length > 90) this.pend.shift(); this.out.push(a); const hot = v.q || v.e || v.r || v.item || v.use || v.cmd || v.hit && !this.wasHit; this.wasHit = v.hit; if (hot || this.out.length >= 3) this.flush();
+    const a = packIn(u), v = readIn(a); this.seq++; this.pend.push([this.seq, v]); if (this.pend.length > 90) this.pend.shift(); this.out.push(a); const hot = v.q || v.e || v.r || v.item || v.use || v.uq || v.ue || v.ur || v.cmd || v.hit && !this.wasHit; this.wasHit = v.hit; if (hot || this.out.length >= 3) this.flush();
     this.app.view.snap(); if (!this.driven(h) && !S.over) { S.live = true; S.rtt = (this.net.rtt || 0) / 1000; S.mine(v, dt, this.app.orders); S.live = false; }
     const k = Math.exp(-(11 - 6 * Math.min(1, Math.max(0, S.rtt - .12) * 4)) * dt); h.ox *= k; h.oz *= k; // the longer the line, the softer the corrections
     // 3. everyone else, a moment ago

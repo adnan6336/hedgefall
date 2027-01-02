@@ -30,7 +30,7 @@ export const ORDER = Object.keys(HEROES), NAME = Object.fromEntries(ORDER.map(k 
 //   line  straight ahead: it hits what is in its way, so it can miss
 //   area  a place on the ground: everybody in the circle · place: a spot, nobody has to be there
 //   self  nothing to aim: it happens at once, on or around the hero · dir: only the direction counts
-// Every skill has four levels; they come by themselves as the hero levels up (RANKS). The numbers here are for its first level. What hurts
+// Every skill has four levels; the player raises them himself, with the points his hero gets (POINTS, GATE). The numbers here are for its first level. What hurts
 // or heals grows with GROW.skill, the cooldown gets shorter with GROW.cool, and "up" is added to the numbers it names at every further level.
 export const SKILLS = {
   gnomon: {
@@ -74,29 +74,40 @@ export const SKILLS = {
     e: { type: 'self', c: 11.5, w: .08, d: 1.35, mv: .95, tick: 22, r: 2.35, t: 1.2 },
     r: { type: 'self', c: 44, w: .34, d: .70, mv: .2, dmg: 110, n: 8, range: 6.6, v: 15, hang: .35 } },
 };
-/** The levels of the hero at which a skill reaches its own levels 1, 2, 3 and 4. The first one opens it. */
-export const RANKS = { q: [1, 5, 9, 13], e: [3, 7, 11, 15], r: [6, 10, 14, 18] }, OPENS = { q: RANKS.q[0], e: RANKS.e[0], r: RANKS.r[0] };
+/** At these levels of his the hero gets a skill point. Twelve points: just enough for three skills with four levels each. */
+export const POINTS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18];
+/** The level a hero must have before a skill can be raised to its own level 1, 2, 3 and 4. The first one opens it. */
+export const GATE = { q: [1, 3, 5, 7], e: [1, 3, 5, 7], r: [6, 10, 14, 18] }, OPENS = { q: 1, e: 1, r: 6 };
+const TIER = { q: [1, 5, 9, 13], e: [3, 7, 11, 15], r: [6, 10, 14, 18] }; // how strong the four levels of a skill are: as strong as a hero of this level needs them
+const spent = rk => rk.q + rk.e + rk.r;
+/** How many points a hero of this level still has to give out. rk: the levels of his skills, { q, e, r }. */
+export const points = (rk, lvl) => POINTS.reduce((n, l) => n + (lvl >= l ? 1 : 0), 0) - spent(rk);
+/** May he raise this skill now? */
+export const mayRaise = (rk, k, lvl) => rk[k] < 4 && lvl >= GATE[k][rk[k]] && points(rk, lvl) > 0;
+/** What a computer raises next: the big skill first, then the one that is behind. null: nothing. */
+export const advise = (rk, lvl) => ['r', ...(rk.q <= rk.e ? ['q', 'e'] : ['e', 'q'])].find(k => mayRaise(rk, k, lvl)) || null;
+const plan = [];
+/** The skills of somebody who raises them like a computer, at any level. */
+export function ranksAt(lvl) { if (plan[lvl]) return plan[lvl]; const rk = { q: 0, e: 0, r: 0 }; for (let l = 1; l <= lvl; l++) for (let k; (k = advise(rk, l));) rk[k]++; return plan[lvl] = rk; }
 /** A press counts only when the skill is ready; on cooldown it does nothing, and nothing happens later by itself. These three ticks are only for
  *  the room, whose clock can be a moment behind the player's. */
 export const READY = .05;
-/** The level of a skill, 0 while it is closed. */
-export const rankOf = (k, lvl) => RANKS[k].reduce((n, l) => n + (lvl >= l ? 1 : 0), 0);
 /** What it takes to reach each level. The big skill opens after about two minutes; from there a level comes every 12 to 15 points, so that
  *  a match of five minutes ends around level 14 and a long Base attack reaches level 20. */
 export const LEVELS = [0, 5, 12, 21, 31, 42, 54, 66, 78, 91, 104, 117, 131, 145, 159, 174, 189, 204, 219, 235];
 /** Experience goes straight to whoever strikes the last blow; nothing is dropped or picked up. A fallen hero is worth hero + his level.
  *  near: every enemy hero close to a falling soldier gets this too (SIEGE.near) · tower: every hero of the other side, wherever he is. */
 export const XP = { hero: 3, mob: 3, gold: 8, pot: 2, chest: 3, soldier: 1, near: 1, tower: 6 };
-export const GROW = { dmg: .045, hp: .052, skill: .065, cool: .08 }; // health and attacks: per level of the hero · skill: what a skill does, per level of the hero at which it reached its own level · cool: shorter cooldown per level of the skill
+export const GROW = { dmg: .045, hp: .052, skill: .065, cool: .08 }; // health and attacks: per level of the hero · skill: what a skill does, per step in TIER · cool: shorter cooldown per level of the skill
 const FORCE = ['dmg', 'tick', 'heal', 'dps', 'burn', 'most'], made = {}, tidy = v => v >= 50 ? Math.round(v / 5) * 5 : Math.round(v), exact = v => Math.round(v * 1000) / 1000;
 /** A skill with the numbers of its level 1 to 4, just as a player reads them. */
 export function skill(hero, k, rank) {
-  const id = hero + k + rank; if (made[id]) return made[id]; const K = SKILLS[hero][k], n = rank - 1, o = { ...K }; for (const f of FORCE) if (K[f]) o[f] = tidy(K[f] * (1 + GROW.skill * (RANKS[k][n] - 1)) / (1 + GROW.skill * (RANKS[k][0] - 1))); for (const f in K.up || {}) o[f] = exact(K[f] + K.up[f] * n); o.c = Math.round(K.c * (1 - GROW.cool * n) * 2) / 2; return made[id] = o;
+  const id = hero + k + rank; if (made[id]) return made[id]; const K = SKILLS[hero][k], n = rank - 1, o = { ...K }; for (const f of FORCE) if (K[f]) o[f] = tidy(K[f] * (1 + GROW.skill * (TIER[k][n] - 1)) / (1 + GROW.skill * (TIER[k][0] - 1))); for (const f in K.up || {}) o[f] = exact(K[f] + K.up[f] * n); o.c = Math.round(K.c * (1 - GROW.cool * n) * 2) / 2; return made[id] = o;
 }
 /** The same for a hero of this level, as the rules need it: whatever he does is multiplied by his strength later on (power and mend in
  *  sim.js), so that part is taken out here. In the end a skill does exactly what stands in skill(). */
-export function skillAt(hero, k, lvl) {
-  const id = hero + k + '@' + lvl; if (made[id]) return made[id]; const o = { ...skill(hero, k, Math.max(1, rankOf(k, lvl))) }, p = 1 + GROW.dmg * (lvl - 1); for (const f of FORCE) if (o[f]) o[f] /= p; return made[id] = o;
+export function skillAt(hero, k, rank, lvl) {
+  const id = hero + k + rank + '@' + lvl; if (made[id]) return made[id]; const o = { ...skill(hero, k, Math.max(1, rank)) }, p = 1 + GROW.dmg * (lvl - 1); for (const f of FORCE) if (o[f]) o[f] /= p; return made[id] = o;
 }
 
 /** How treasures are aimed, in the same words as the skills. */

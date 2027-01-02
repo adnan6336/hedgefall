@@ -1,7 +1,7 @@
 // The rules of Hedgefall. No drawing, no sound, no DOM: step(dt, inputs) moves the world and
 // fills this.events, which the screen turns into animation. The room server runs this same file.
 import { getMap, CELL, roundR } from './map.js';
-import { HEROES, SKILLS, OPENS, LEVELS, GROW, READY, skillAt, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, XP, CRACK, LEASH, AIM } from './rules.js';
+import { HEROES, SKILLS, OPENS, LEVELS, GROW, READY, skillAt, ranksAt, mayRaise, points, ITEM, CHEST, RARE, MODES, SIEGE, ORDER, XP, CRACK, LEASH, AIM } from './rules.js';
 export { HEROES, SKILLS, OPENS, LEVELS, ITEM, CHEST, RARE, MODES, SIEGE, ORDER };
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, max, min, round, abs } = Math;
@@ -32,15 +32,21 @@ export class Sim {
   _r() { this.s = (this.s + 0x6D2B79F5) >>> 0; let t = this.s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   ev(t, o) { this.events.push({ t, ...o }); }
   _hero(h, i) {
-    const b = HEROES[h.key]; return { id: i, key: h.key, name: h.name, bot: h.bot, skill: h.skill ?? .6, team: this.team ? h.team | 0 : i, b, r: b.r, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, max: b.hp, hp: b.hp, lvl: 1, xp: 0, kills: 0, deaths: 0, streak: 0, dead: 0, cd: { atk: 0, q: 0, e: 0, r: 0 }, act: null, line: [], item: null,
+    const b = HEROES[h.key]; return { id: i, key: h.key, name: h.name, bot: h.bot, skill: h.skill ?? .6, team: this.team ? h.team | 0 : i, b, r: b.r, x: 0, z: 0, vx: 0, vz: 0, yaw: 0, max: b.hp, hp: b.hp, lvl: 1, xp: 0, kills: 0, deaths: 0, streak: 0, dead: 0, cd: { atk: 0, q: 0, e: 0, r: 0 }, act: null, line: [], item: null, rk: h.bot === false && this.mode !== 'drill' ? { q: 0, e: 0, r: 0 } : null, // the levels of his skills; null: they come by themselves, as for computers
       stun: 0, root: 0, slow: 0, slowT: 0, invis: 0, amb: 0, reveal: 0, shield: 0, shieldT: 0, haste: 0, giant: 0, winter: 0, guard: 2, untouch: 0, bub: 0, sleep: 0, fury: 0, phase: 0, shell: 0, soak: 0, spin: 0, canopy: 0, burnT: 0, burn: 0, burnBy: -1, burnK: 0, aggr: 0, froz: false, dash: null, pull: null, run: null, quiet: 9, hist: [], by: null, byT: 0, combo: 0, dealt: 0, healed: 0, assists: 0, creeps: 0, foes: {}, opening: null, ai: {} };
   }
   _mob(k, i) { return { id: i, hx: k.x, hz: k.z, x: k.x, z: k.z, tx: k.x, tz: k.z, yaw: 0, hp: 120, max: 120, r: .42, alive: true, t: 0, wait: 1, hop: 0, cd: 0, mad: null, slow: 0, slowT: 0, stun: 0 }; }
   _place(h, s, k = 0) { const a = k * 2.4 + .6, d = k ? .7 + k * .28 : 0; h.x = s.x + sin(a) * d + (this._r() - .5) * .5; h.z = s.z + cos(a) * d + (this._r() - .5) * .5; this.push(h, h.r); h.yaw = atan2(-h.x, -h.z); h.vx = h.vz = 0; }
   foes(a, b) { return a.team !== b.team; }
-  can(h, k) { return h.lvl >= OPENS[k]; }
-  /** What a skill of this hero does at his level. */
-  sk(h, k) { return skillAt(h.key, k, h.lvl); }
+  /** The level of a skill, 0 while it is closed. */
+  known(h, k) { return (h.rk || ranksAt(h.lvl))[k]; }
+  can(h, k) { return this.known(h, k) > 0; }
+  /** What a skill of this hero does at its level and his. */
+  sk(h, k) { return skillAt(h.key, k, this.known(h, k), h.lvl); }
+  /** Skill points he has not given out yet, and whether one may go into this skill. */
+  spare(h) { return h.rk ? Math.max(0, points(h.rk, h.lvl)) : 0; }
+  grows(h, k) { return !!h.rk && mayRaise(h.rk, k, h.lvl); }
+  raise(h, k) { if (!this.grows(h, k)) return false; h.rk[k]++; this.ev('learn', { id: h.id, k, n: h.rk[k] }); return true; }
 
   // ---------- geometry
   gateAt(r, c) { for (const g of this.gates) if (g.r === r && g.c === c) return g; return null; }
@@ -142,7 +148,7 @@ export class Sim {
   kill(h) {
     const k = h.by !== null && h.byT > 0 ? this.heroes[h.by] : null; h.hp = 0; h.deaths++; h.streak = 0; h.act = h.dash = h.pull = h.run = null; for (const q of ['stun', 'root', 'slowT', 'invis', 'winter', 'giant', 'shield', 'haste', 'bub', 'sleep', 'fury', 'phase', 'shell', 'spin', 'canopy', 'burnT']) h[q] = 0; h.max = this.full(h);
     h.dead = this.team ? this.last ? 9999 : this.rule.back + this.rule.backLvl * (h.lvl - 1) : 3.7 + h.lvl * .2; this.zones = this.zones.filter(z => !(z.follow && z.owner === h.id));
-    this.shots = this.shots.filter(s => !(s.owner === h.id && s.kind === 'anchor')); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) { o.pull = null; o.stun = min(o.stun, .1); }
+    this.shots = this.shots.filter(s => !(s.owner === h.id && s.kind === 'anchor')); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) { this.unhook(o); o.stun = min(o.stun, .1); }
     this.ev('ko', { id: h.id, by: k ? k.id : -1, x: h.x, z: h.z, back: h.dead }); if (h.item) { this.drop(h.x, h.z, h.item); h.item = null; }
     if (k && k !== h) { this.gain(k, XP.hero + h.lvl); k.kills++; k.streak++; for (const i in h.foes) if (+i !== k.id && this.t - h.foes[i] < 8) this.heroes[i].assists++; if (k.streak > 1) this.ev('streak', { id: k.id, n: k.streak }); if (!this.team && k.kills >= this.goal) this.finish(); }
     h.foes = {}; if (this.mode === 'team' && !this.over && this.heroes.every(o => o.team !== h.team || o.dead > 0)) { const w = 1 - h.team; this.wipes[w]++; if (this.last || this.wipes[w] >= this.need) this.finish(w); else { this.ev('wipe', { win: w, n: this.wipes[w] }); for (const o of this.heroes) if (o.team === h.team) o.dead = 4; } }
@@ -204,7 +210,7 @@ export class Sim {
     if (this.t >= this.len) { if (this.mode === 'team') { if (!this.last) { this.last = true; for (const h of this.heroes) if (h.dead > 0) h.dead = 9999; this.ev('last', {}); } if (this.t > this.len + this.rule.end) this.finish(this.ahead()); } else this.finish(this.team ? this.ahead() : undefined); }
     for (const g of this.gates) if (g.shut > 0) { g.shut -= dt; if (g.shut <= 0) { g.shut = 0; this.ev('gate', { i: this.gates.indexOf(g), shut: false }); } }
     const domes = this.zones.filter(z => z.kind === 'dome'), frozen = domes.length ? (e, team) => domes.some(z => this.heroes[z.owner].team !== team && hypot(e.x - z.x, e.z - z.z) < z.r) : () => false;
-    for (const h of this.heroes) { const f = h.dead <= 0 && h.untouch <= 0 && h.guard <= 0 && frozen(h, h.team); if (f !== h.froz) { h.froz = f; this.ev('froz', { id: h.id, on: f }); } if (!f) this.stepHero(h, inputs[h.id] || {}, dt); else if (h.dead <= 0) this.press(h, inputs[h.id] || {}); }
+    for (const h of this.heroes) { const u = inputs[h.id]; if (u) for (const k of ['q', 'e', 'r']) if (u['u' + k]) this.raise(h, k); const f = h.dead <= 0 && h.untouch <= 0 && h.guard <= 0 && frozen(h, h.team); if (f !== h.froz) { h.froz = f; this.ev('froz', { id: h.id, on: f }); } if (!f) this.stepHero(h, inputs[h.id] || {}, dt); else if (h.dead <= 0) this.press(h, inputs[h.id] || {}); }
     const H = this.heroes; for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) this.bump(H[i], H[j]);
     this.stepShots(dt, frozen); this.stepWorld(dt, frozen); if (this.mode === 'siege') this.stepSiege(dt, frozen); return this.events;
   }
@@ -223,8 +229,8 @@ export class Sim {
     if (h.dead > 0) { if (h.dead < 9000) { h.dead -= dt; if (h.dead <= 0) this.respawn(h); } return; }
     this.tick(h, dt); if (h.dead > 0) return; this.press(h, u); const ox = h.x, oz = h.z;
     if (h.pull) { // on the end of the chain
-      const o = this.heroes[h.pull.by], tx = o.x + sin(o.yaw) * 1.5, tz = o.z + cos(o.yaw) * 1.5, d = hypot(tx - h.x, tz - h.z), s = 23 * dt; h.pull.t += dt; h.stun = max(h.stun, .12);
-      if (d <= s || h.pull.t > .9) { h.pull = null; h.stun = .32; } else { h.x += (tx - h.x) / d * s; h.z += (tz - h.z) / d * s; } this.push(h, h.r); h.vx = h.vz = 0; return;
+      const o = this.heroes[h.pull.by], [tx, tz] = this.before(o, h.r), d = hypot(tx - h.x, tz - h.z), s = 23 * dt; h.pull.t += dt; h.stun = max(h.stun, .12);
+      if (d <= s || h.pull.t > .9) { if (d <= s) { h.x = tx; h.z = tz; } this.unhook(h); h.stun = .32; } else { h.x += (tx - h.x) / d * s; h.z += (tz - h.z) / d * s; } h.vx = h.vz = 0; return; // through hedges and over rocks
     }
     if (h.dash) { const d = h.dash; d.t -= dt; if (d.ghost) { h.x += d.vx * dt; h.z += d.vz * dt; } else this.move(h, d.vx * dt, d.vz * dt, h.r); if (d.t <= 0) { h.dash = null; if (d.ghost) { h.x = d.x; h.z = d.z; this.push(h, h.r); } if (d.end) d.end(); } if (!d.soft) { const stop = d.t <= 0 && d.ghost; h.vx = stop ? 0 : d.vx; h.vz = stop ? 0 : d.vz; if (h.act) this.stepAct(h, u, dt); return; } }
     if (h.stun > 0 || h.sleep > 0) { h.vx *= .8; h.vz *= .8; return; }
@@ -240,6 +246,10 @@ export class Sim {
     if (h.phase > 0) { h.x += h.vx * dt; h.z += h.vz * dt; this.edge(h, h.r); } else this.move(h, h.vx * dt, h.vz * dt, h.r); const rx = (h.x - ox) / dt, rz = (h.z - oz) / dt; if (hypot(rx, rz) < hypot(h.vx, h.vz)) { h.vx = rx; h.vz = rz; }
     if (h.act) this.stepAct(h, u, dt); this.pickups(h, dt, ml);
   }
+  /** The place right in front of a hero where somebody else can stand, or the closest one beside him. */
+  before(o, r) { for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const x = o.x + sin(o.yaw + a) * 1.5, z = o.z + cos(o.yaw + a) * 1.5; if (this.free(x, z, r) && this.los(o.x, o.z, x, z)) return [x, z]; } return [o.x, o.z]; }
+  /** Off the chain, wherever it happens: never inside a hedge. */
+  unhook(h) { h.pull = null; this.out(h, h.r); }
   to(h, o) { const p = this.where(o); return hypot(p.x - h.x, p.z - h.z) > .01 ? atan2(p.x - h.x, p.z - h.z) : h.yaw; }
   /** A key for a skill or a treasure went down. No press is lost: what cannot happen at once, in the middle of a leap, a blow or a stun, waits
    *  in line together with the place it was aimed at, and goes off as soon as the hero is free, one after the other. A skill on cooldown does not wait. */
@@ -378,7 +388,7 @@ export class Sim {
   /** Practice only: the same place, another hero. */
   recast(h, key) {
     this.lose(h); h.key = key; h.b = HEROES[key]; h.r = h.b.r; h.act = h.dash = h.pull = h.run = null; h.line = []; h.hist = []; for (const q of RUN) h[q] = 0; h.invis = h.shield = h.shieldT = h.hold = h.soak = 0; for (const k in h.cd) h.cd[k] = 0; h.max = this.full(h); h.hp = h.max;
-    this.zones = this.zones.filter(z => z.owner !== h.id); this.shots = this.shots.filter(s => s.owner !== h.id); this.lobs = this.lobs.filter(l => l.owner !== h.id); this.decoys = this.decoys.filter(d => d.owner !== h.id); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) o.pull = null;
+    this.zones = this.zones.filter(z => z.owner !== h.id); this.shots = this.shots.filter(s => s.owner !== h.id); this.lobs = this.lobs.filter(l => l.owner !== h.id); this.decoys = this.decoys.filter(d => d.owner !== h.id); for (const o of this.heroes) if (o.pull && o.pull.by === h.id) this.unhook(o);
   }
   respawn(h) {
     let b = this.starts[0], bd = -1e9; const L = this.mode === 'siege' || this.mode === 'drill' ? [this.home[h.team]] : this.starts; for (const s of L) { let d = 25, m = 25; for (const o of this.heroes) if (o !== h && o.dead <= 0) { if (o.team === h.team) m = min(m, dist(o, s)); else d = min(d, dist(o, s)); } d += this._r() * 4 - (this.team ? m * .35 : 0); if (d > bd) { bd = d; b = s; } }
@@ -421,7 +431,8 @@ export class Sim {
   astray(s) { if (!s.to) return; s.to = null; s.stray = true; s.left = s.tx === undefined ? 3 : max(.1, hypot(s.tx - s.x, s.tz - s.z)); this.ev('miss', { id: s.owner, s: s.id }); }
   /** One small step of a shot: what does it touch? True when it is finished with this tick. */
   flown(s, o) {
-    let wall = !s.back && !s.to && this.opaqueAt(s.x, s.z); if (!s.back) for (const b of this.ice) if (b.team !== o.team && hypot(b.x - s.x, b.z - s.z) < b.r + .05) wall = true;
+    const hook = s.kind === 'anchor'; // the hook goes through everything; only a hero stops it
+    let wall = !hook && !s.back && !s.to && this.opaqueAt(s.x, s.z); if (!s.back && !hook) for (const b of this.ice) if (b.team !== o.team && hypot(b.x - s.x, b.z - s.z) < b.r + .05) wall = true;
     if (wall) { if (s.kind === 'tongue') this.zip(o, s.x - s.vx * .02, s.z - s.vz * .02, null); this.end(s, true); return true; }
     for (const h of this.heroes) if (h.team !== o.team && this.target(h) && !s.hit.includes(h.id)) {
       const d = hypot(h.x - s.x, h.z - s.z); if (h.spin > 0 && s.kind !== 'cart' && d < 1.9) { s.gone = true; this.ev('deflect', { id: h.id, x: s.x, z: s.z }); this.ev('shotend', { s: s.id, kind: s.kind, x: s.x, z: s.z, wall: true }); return true; } if (d >= s.r + h.r) continue;
@@ -430,10 +441,10 @@ export class Sim {
       if (s.kind === 'tongue') { this.zip(o, h.x, h.z, h); this.end(s); return true; }
       const again = s.vol && s.vol.includes(h.id); if (s.vol) s.vol.push(h.id); this.hurt(h, again ? s.dmg * .35 : s.dmg, o); if (s.slow) this.slowBy(h, s.slow, s.slowT || 1.2); if (!s.pierce) { this.end(s, false, true); return true; } this.ev('spark', { x: s.x, z: s.z });
     }
-    for (const m of this.allMobs()) { const id = 'm' + m.id + (m.gold ? 'g' : ''); if (!m.alive || s.hit.includes(id) || hypot(m.x - s.x, m.z - s.z) >= s.r + m.r) continue; s.hit.push(id); if (s.blast) { this.end(s, false, true); return true; } if (s.kind === 'tongue') { this.zip(o, m.x, m.z, null, m); this.end(s); return true; } this.hurtMob(m, s.dmg, o); if (s.slow) { m.slow = s.slow; m.slowT = 1.5; } if (!s.pierce) { this.end(s, false, true); return true; } }
+    for (const m of this.allMobs()) { const id = 'm' + m.id + (m.gold ? 'g' : ''); if (!m.alive || s.hit.includes(id) || hypot(m.x - s.x, m.z - s.z) >= s.r + m.r) continue; s.hit.push(id); if (s.blast) { this.end(s, false, true); return true; } if (s.kind === 'tongue') { this.zip(o, m.x, m.z, null, m); this.end(s); return true; } this.hurtMob(m, s.dmg, o); if (s.slow) { m.slow = s.slow; m.slowT = 1.5; } if (!s.pierce && !hook) { this.end(s, false, true); return true; } }
     for (const t of this.troops) { const id = 't' + t.id; if (t.hp <= 0 || t.team === o.team || s.hit.includes(id) || hypot(t.x - s.x, t.z - s.z) >= s.r + t.r) continue; if (s.kind === 'anchor' || s.kind === 'tongue') continue; s.hit.push(id); if (s.blast) { this.end(s, false, true); return true; } const again = s.vol && s.vol.includes(id); if (s.vol) s.vol.push(id); this.hurtTroop(t, s.dmg * (again ? .35 : 1) * this.power(o), o); if (s.slow) { t.slow = s.slow; t.slowT = 1.5; } if (!s.pierce) { this.end(s, false, true); return true; } }
-    for (const t of this.towers) if (t.alive && t.team !== o.team && !s.hit.includes('w' + t.id) && hypot(t.x - s.x, t.z - s.z) < s.r + t.r) { s.hit.push('w' + t.id); if (s.dmg) this.hurtTower(t, s.dmg * this.power(o) * (s.basic ? 1 : SIEGE.skill), o); if (s.kind === 'tongue') this.zip(o, s.x - s.vx * .02, s.z - s.vz * .02, null); if (s.kind !== 'disc') { this.end(s, false, true); return true; } }
-    for (const d of this.decoys) if (!d.gone && this.heroes[d.owner].team !== o.team && !s.hit.includes('d' + d.id) && hypot(d.x - s.x, d.z - s.z) < s.r + .5) { s.hit.push('d' + d.id); this.hitDecoy(d, s.dmg * this.power(o)); if (s.kind === 'tongue') this.zip(o, d.x, d.z, null); if (s.kind !== 'disc') { this.end(s, false, true); return true; } }
+    for (const t of this.towers) if (!hook && t.alive && t.team !== o.team && !s.hit.includes('w' + t.id) && hypot(t.x - s.x, t.z - s.z) < s.r + t.r) { s.hit.push('w' + t.id); if (s.dmg) this.hurtTower(t, s.dmg * this.power(o) * (s.basic ? 1 : SIEGE.skill), o); if (s.kind === 'tongue') this.zip(o, s.x - s.vx * .02, s.z - s.vz * .02, null); if (s.kind !== 'disc') { this.end(s, false, true); return true; } }
+    for (const d of this.decoys) if (!d.gone && this.heroes[d.owner].team !== o.team && !s.hit.includes('d' + d.id) && hypot(d.x - s.x, d.z - s.z) < s.r + .5) { s.hit.push('d' + d.id); this.hitDecoy(d, s.dmg * this.power(o)); if (s.kind === 'tongue') this.zip(o, d.x, d.z, null); if (s.kind !== 'disc' && !hook) { this.end(s, false, true); return true; } }
     for (const p of this.pots) if (p.alive && hypot(p.x - s.x, p.z - s.z) < s.r + p.r * .8) { this.breakPot(p, o); if (!s.pierce && s.kind !== 'anchor' && s.kind !== 'tongue') { this.end(s, false, true); return true; } break; }
     for (const g of this.gourds) if (g.alive && !g.fuse && hypot(g.x - s.x, g.z - s.z) < s.r + g.r * .8) { g.fuse = .12; g.by = o.id; this.ev('fuse', { i: g.id }); if (!s.pierce && s.kind !== 'anchor') { this.end(s, false, true); return true; } break; }
     if (!s.back && s.left <= 0) { this.end(s); return true; } return false;

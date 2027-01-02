@@ -40,7 +40,7 @@ export class Sounds {
       // soldiers and towers
       case 'trhit': P(e.bow ? 'bow' : 'soldiers', .3, { gap: .09 }); break; case 'trhurt': if (by) P(HIT[from], .7); break; case 'trdie': P('wood', .6); break; case 'twshoot': P('orb', .75); break; case 'twhurt': if (by) { P(HIT[from], .7); P('stone', .7); } break; case 'twdown': this.at('fall', x, z, 1, true); break; case 'wave': if (e.n % 5 === 1) play('horn', e.n === 1 ? .7 : .3); break;
       // the match
-      case 'level': if (mine) play('level', .9); break; case 'ko': if (e.by === my) play('ko'); else if (mine) play('dead'); else P('down', .9); break; case 'spawn': if (mine) play('spawn', .9); break; case 'last': play('horn', .8); break; case 'wipe': play(e.win === me.team ? 'level' : 'dead', 1); break; case 'shut': case 'nope': if (mine) play('no', .9); break;
+      case 'level': if (mine) play('level', .9); break; case 'learn': if (mine) play('item', .7); break; case 'ko': if (e.by === my) play('ko'); else if (mine) play('dead'); else P('down', .9); break; case 'spawn': if (mine) play('spawn', .9); break; case 'last': play('horn', .8); break; case 'wipe': play(e.win === me.team ? 'level' : 'dead', 1); break; case 'shut': case 'nope': if (mine) play('no', .9); break;
     }
   }
 }

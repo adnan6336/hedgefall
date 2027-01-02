@@ -1,20 +1,20 @@
 // Checks that every skill and every treasure does exactly what its number in rules.js says. node tools/rules.mjs
-import { Sim, SKILLS, ITEM, HEROES, OPENS, SIEGE, LEVELS } from '../public/js/sim.js'; import { CRACK, GROW, skill, rankOf } from '../public/js/rules.js';
+import { Sim, SKILLS, ITEM, HEROES, OPENS, SIEGE, LEVELS } from '../public/js/sim.js'; import { CRACK, GROW, skill, ranksAt } from '../public/js/rules.js';
 const DT = 1 / 60; let bad = 0, n = 0; const ok = (c, t) => { n++; if (!c) { bad++; console.log('FAIL', t); } else if (process.env.V) console.log('ok  ', t); }, near = (a, b, e, t) => ok(Math.abs(a - b) <= e, `${t}: expected ${b}, got ${typeof a === 'number' ? +a.toFixed(2) : a}`);
 /** An empty stage: a on the left, foes on the right, all ready, no scenery in the way. */
 function stage(key, foes = 1, o = {}) {
   const S = new Sim({ mode: o.mode || 'team', seed: 5, length: 9999, heroes: [{ key, name: 'A', team: 0 }, ...Array.from({ length: foes }, (_, i) => ({ key: o.foe || 'tatters', name: 'F' + i, team: 1 })), ...(o.mates ? [{ key: 'neva', name: 'M', team: 0 }] : []), { key: 'gnomon', name: 'far', team: 1 }, { key: 'gnomon', name: 'far0', team: 0 }] });
   S.M = { ...S.M, solid: new Uint8Array(S.M.solid.length), opaque: new Uint8Array(S.M.solid.length), grass: new Uint8Array(S.M.solid.length), dyn: new Uint8Array(S.M.solid.length) }; S.pots = []; S.gourds = []; S.mobs = []; S.chests = []; S.pears = []; S.goldT = 9999;
-  S.heroes.forEach((h, i) => { h.x = i === 0 ? 0 : 20; h.z = i === 0 ? 0 : -20 - i; h.guard = 0; h.lvl = 1; h.yaw = Math.PI / 2; }); for (let i = 1; i <= foes; i++) { S.heroes[i].x = o.at ?? 2; S.heroes[i].z = (i - 1) * 1.2; } if (o.mates) { S.heroes[foes + 1].x = 0; S.heroes[foes + 1].z = 1.2; } S.heroes[0].lvl = o.lvl ?? 6; if (!o.lvl) S.heroes[0].b = { ...S.heroes[0].b }; S.power = () => 1; S.mend = () => 1; S.sk = (h, k) => skill(h.key, k, Math.max(1, rankOf(k, h.lvl))); /* without the strength that comes with the level; tools/skills.mjs looks at that */ S.waveT = 9999; return S;
+  S.heroes.forEach((h, i) => { h.x = i === 0 ? 0 : 20; h.z = i === 0 ? 0 : -20 - i; h.guard = 0; h.lvl = 1; h.yaw = Math.PI / 2; }); for (let i = 1; i <= foes; i++) { S.heroes[i].x = o.at ?? 2; S.heroes[i].z = (i - 1) * 1.2; } if (o.mates) { S.heroes[foes + 1].x = 0; S.heroes[foes + 1].z = 1.2; } S.heroes[0].lvl = o.lvl ?? 6; if (!o.lvl) S.heroes[0].b = { ...S.heroes[0].b }; S.power = () => 1; S.mend = () => 1; S.sk = (h, k) => skill(h.key, k, Math.max(1, ranksAt(h.lvl)[k])); /* without the strength that comes with the level; tools/skills.mjs looks at that */ S.waveT = 9999; return S;
 }
 const F1 = { k: 'hero', id: 1 }; // the first foe
 const run = (S, t, u = {}, us = {}) => { const all = []; for (let i = 0; i < Math.round(t * 60); i++) all.push(...S.step(DT, [u, ...S.heroes.slice(1).map((_, k) => us[k + 1] || {})])); return all; }, cast = (S, k, ax, az = 0, t = 1.2, us) => { const e = run(S, 1 / 60, { [k]: true, ax, az, tg: F1 }, us); return [...e, ...run(S, t, { ax, az }, us)]; };
-const lost = h => HEROES[h.key].hp - h.hp, K = (h, k, lvl = 6) => skill(h, k, Math.max(1, rankOf(k, lvl)));
+const lost = h => HEROES[h.key].hp - h.hp, K = (h, k, lvl = 6) => skill(h, k, Math.max(1, ranksAt(lvl)[k]));
 let S, f, h;
 // skills open with the level
-for (const k of ['q', 'e', 'r']) { S = stage('wick', 1, { lvl: OPENS[k] - 1 || 1 }); cast(S, k, 2, 0, .1); if (OPENS[k] > 1) ok(S.heroes[0].cd[k] === 0, `${k} is closed below level ${OPENS[k]}`); S = stage('wick', 1, { lvl: OPENS[k] }); cast(S, k, 2, 0, .1); near(S.heroes[0].cd[k], K('wick', k, OPENS[k]).c, .2, `${k} opens at level ${OPENS[k]}`); }
+for (const k of ['q', 'e', 'r']) { S = stage('wick', 1, { lvl: OPENS[k] - 1 || 1 }); cast(S, k, 2, 0, .1); if (OPENS[k] > 1) ok(S.heroes[0].cd[k] === 0, `${k} is closed below level ${OPENS[k]}`); S = stage('wick', 1, { lvl: OPENS[k] }); S.heroes[0].rk = { q: 0, e: 0, r: 0, [k]: 1 }; cast(S, k, 2, 0, .1); near(S.heroes[0].cd[k], skill('wick', k, 1).c, .2, `${k} opens at level ${OPENS[k]}`); }
 // the first five
-S = stage('gnomon'); [h, f] = S.heroes; S.hurt(h, 200, f); cast(S, 'q', 5, 5, .5); near(h.hp, HEROES.gnomon.hp - 200 + 200 * K('gnomon', 'q').back, 2, 'gnomon Q gives back'); near(Math.hypot(h.x, h.z), K('gnomon', 'q').range, .1, 'gnomon Q range');
+S = stage('gnomon'); [h, f] = S.heroes; S.hurt(h, 200, f); cast(S, 'q', 9, 9, .5); near(h.hp, HEROES.gnomon.hp - 200 + 200 * K('gnomon', 'q').back, 2, 'gnomon Q gives back'); near(Math.hypot(h.x, h.z), K('gnomon', 'q').range, .1, 'gnomon Q range');
 S = stage('gnomon'); [h, f] = S.heroes; cast(S, 'e', 2); near(lost(f), K('gnomon', 'e').dmg, 0, 'gnomon E damage'); near(f.slow, K('gnomon', 'e').slow, 0, 'gnomon E slow');
 S = stage('gnomon'); [h, f] = S.heroes; { let t = 0; run(S, 1 / 60, { r: true, ax: 2, az: 0 }); for (let i = 0; i < 400; i++) { S.step(DT, []); if (f.froz) t += DT; } near(t, K('gnomon', 'r').t, .1, 'gnomon R freezes for'); }
 S = stage('fathom', 1, { at: 8 }); [h, f] = S.heroes; cast(S, 'q', 8); near(lost(f), K('fathom', 'q').dmg, 0, 'fathom Q damage'); ok(f.x < 3, 'fathom Q pulls in');

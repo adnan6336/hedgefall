@@ -8,7 +8,7 @@ import { Bots } from './bots.js';
 import { Orders } from './orders.js';
 import { carry } from './carry.js';
 import { Drill, PEOPLE } from './drill.js';
-import { Packer, readIn, meOut, VER, TICK, SNAP, EDGES } from './wire.js';
+import { Packer, readIn, meOut, lookOut, VER, TICK, SNAP, EDGES } from './wire.js';
 const SEATS = 10, GRACE = { lobby: 10000, match: 45000 }, AWAY = 8; // seconds without a sign of life before a computer minds the hero
 const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Player';
 export class RoomCore {
@@ -64,6 +64,7 @@ export class RoomCore {
     if (m.t === 'i') { if (this.sim && s.h !== null && Array.isArray(m.u) && Number.isInteger(m.n)) m.u.slice(0, 40).forEach((a, i) => { const n = m.n + i; if (n > (s.q.length ? s.q[s.q.length - 1].n : s.ack)) s.q.push({ n, u: readIn(a) }); }); return; }
     if (m.t === 'ping') return this.put(s, { t: 'pong', at: m.at }); if (m.t === 'quit') return this.quit(k);
     if (m.t === 'lag') { s.ms = Number.isFinite(m.ms) ? Math.max(0, Math.min(9999, Math.round(m.ms))) : null; return; } // how long this player's line is, as he measures it
+    if (m.t === 'look') { s.look = Number.isInteger(m.i) ? m.i : -1; return; } // whom he has clicked on
     if (m.t === 'say') return this.say(k, m); if (m.t === 'drill') { if (this.drill && this.sim && s.h !== null) this.tell(s, m.c, m.v); return; }
     if (m.t === 'sig') { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'sig', from: k, d: m.d }); return; } // two browsers getting to know each other
     if (m.t === 'via') { const h = this.away; if (h === null || typeof m.d !== 'string') return; if (k === h) { const o = this.seats[m.to]; if (o && o !== s) this.put(o, { t: 'via', from: k, d: m.d }); } else if (this.seats[h]) this.put(this.seats[h], { t: 'via', from: k, d: m.d }); return; } // no direct line: pass it on
@@ -95,12 +96,12 @@ export class RoomCore {
   tell(s, c, v) { const h = this.sim.heroes[s.h], r = this.drill.tell(h, c, v); if (c === 'me' && r) s.hero = v; if (c === 'side' && r) s.team = h.team; if (r === 'cast') this.who(); if (r) this.all({ t: 'drill', s: this.drill.s }); }
   start() {
     if (this.drill) return this.practise(); const S = this.set, on = this.people.filter((s) => s.c), bots = S.level !== 'none', team = !!MODES[S.mode].team; if (!on.length || !bots && (on.length < 2 || team && new Set(on.map((s) => s.team)).size < 2)) return;
-    const heroes = cast(S, on.map((s) => ({ key: s.hero, name: s.name, team: s.team }))); this.people.forEach((s) => { s.h = null; }); on.forEach((s, i) => { s.h = i; s.q = []; s.ack = 0; s.debt = s.starve = 0; s.last = {}; });
+    const heroes = cast(S, on.map((s) => ({ key: s.hero, name: s.name, team: s.team }))); this.people.forEach((s) => { s.h = null; }); on.forEach((s, i) => { s.h = i; s.q = []; s.ack = 0; s.debt = s.starve = 0; s.last = {}; s.look = -1; });
     this.sim = new Sim({ seed: Math.random() * 1e9 | 0, mode: S.mode, wipes: S.wipes, goal: S.mode === 'ffa' ? heroes.length < 4 ? 7 : 12 : 0, heroes });
     this.bots = new Bots(this.sim); for (const s of on) this.mind(s); this.pack = new Packer(this.sim); this.evs = []; this.n = 0; this.last = Date.now(); this.acc = 0; this.after = 0; this.changed(); for (const s of on) this.put(s, this.full(s)); this.tmr = setInterval(() => this.step(), 1000 * TICK * SNAP);
   }
   practise() {
-    const on = this.people.filter((s) => s.c).slice(0, PEOPLE); this.people.forEach((s) => { s.h = null; }); on.forEach((s, i) => { s.h = i; s.q = []; s.ack = 0; s.debt = s.starve = 0; s.last = {}; }); this.set.mode = 'drill';
+    const on = this.people.filter((s) => s.c).slice(0, PEOPLE); this.people.forEach((s) => { s.h = null; }); on.forEach((s, i) => { s.h = i; s.q = []; s.ack = 0; s.debt = s.starve = 0; s.last = {}; s.look = -1; }); this.set.mode = 'drill';
     this.sim = new Sim({ seed: Math.random() * 1e9 | 0, mode: 'drill', heroes: this.drill.cast(on.map((s) => ({ key: s.hero, name: s.name }))) }); this.bots = new Bots(this.sim); this.drill.begin(this.sim, this.bots); for (const s of on) { this.mind(s); this.drill.enter(this.sim.heroes[s.h]); }
     this.pack = new Packer(this.sim); this.evs = []; this.n = 0; this.last = Date.now(); this.acc = 0; this.after = 0; this.changed(); for (const s of on) { this.put(s, this.full(s)); this.put(s, { t: 'drill', s: this.drill.s }); } this.tmr = setInterval(() => this.step(), 1000 * TICK * SNAP);
   }
@@ -119,5 +120,7 @@ export class RoomCore {
       if (this.after > 4) { const stats = S.heroes.map((h) => [h.kills, h.deaths, Math.round(h.dealt), h.lvl, Math.round(h.healed), h.assists, h.creeps]); this.all({ t: 'end', rank: S.rank, win: S.win, stats }); this.stop(); this.changed(); return; }
     }
   }
-  send() { const t = this.pack.common(this.evs); this.evs = []; for (const s of this.people) if (s.c && s.h !== null) this.put(s, `${t},"a":${s.ack + s.debt},"my":${JSON.stringify(meOut(this.sim.heroes[s.h], s.ord))}}`); }
+  send() { const t = this.pack.common(this.evs); this.evs = []; for (const s of this.people) if (s.c && s.h !== null) this.put(s, `${t},"a":${s.ack + s.debt},"my":${JSON.stringify(meOut(this.sim.heroes[s.h], s.ord))}${this.looks(s)}}`); }
+  /** What the hero he has clicked on can do right now. Nobody learns anything about somebody he cannot see. */
+  looks(s) { const S = this.sim, me = S.heroes[s.h], o = s.look >= 0 && s.look !== s.h && S.heroes[s.look]; return o && (S.over || me.dead > 0 || o.dead > 0 || S.sees(me, o)) ? `,"v":${JSON.stringify(lookOut(o))}` : ''; }
 }

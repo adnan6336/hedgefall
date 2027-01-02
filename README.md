@@ -10,7 +10,7 @@ A low-poly hero brawl for the browser. Ten heroes with three skills each and tre
 | Team fight, 2 v 2, 3 v 3 or 5 v 5 | You come back after 10 seconds, but a team that is down all at once loses the round. The host picks 1, 2 or 3 knock-outs to win |
 | Base attack | Its own map with two roads, soldiers and towers. Break the other side's Heart. There is no time limit |
 
-The first skill is open from the start, the second opens at level 3 and the third at level 6. A hero rises up to level 20, and every skill has four levels that come by themselves every four levels of the hero (`RANKS` and `skill` in `rules.js`). Pointing at a skill, a treasure or a hero's bars shows the exact numbers.
+A hero starts with one skill point and gets eleven more on the way to level 20 (`POINTS` in `rules.js`). The player puts them where he likes: every skill has four levels, and `GATE` says which hero level each of them needs. Computer players give out theirs evenly (`advise`), and a setting does the same for a person. Pointing at a skill, a treasure or a hero's bars shows the exact numbers.
 
 ## Put it online (your own Cloudflare account)
 
@@ -66,6 +66,8 @@ The game switches by itself: WebSocket first, then one long web answer ("stream"
 | `public/js/sim.js`, `map.js`, `bots.js` | The rules, the maps and the computer players. The room and the solo game use the same files |
 | `public/js/orders.js` | From a click to what a hero does: attack, walk, attack-move, walk up and cast |
 | `public/js/input.js`, `settings.js` | Mouse, keys, touch and pad; the settings sheet and key binding |
+| `public/js/roster.js` | The hero selection: a wheel of cards with a small canvas of its own. A new hero gets his card, his size on it and the colour of the ground by himself |
+| `public/js/look.js` | The panel of whoever was clicked on, and the pictures at the top that take the view to a hero |
 | `public/js/direct.js`, `host.js` | The direct line between players and the match in the host's browser |
 | `public/js/drill.js`, `drillui.js`, `chat.js` | The practice arena and the chat |
 | `public/js/stage.js` | The model room |
@@ -87,6 +89,8 @@ three.js (in `public/vendor`) is included under the MIT licence. All sounds and 
 
 `PRESETS` and `ACTIONS` in `public/js/input.js` hold the keys; a player can change each of them in the settings.
 
+- Left click only looks: at a hero (skills, cooldowns, treasure, what works on him), a creep, a tower. In a room the player tells whom he looks at (`look` in `room.js`), and only his report carries that hero's cooldowns, never those of somebody he cannot see.
+- Shift or Ctrl with a skill key, or the + over a skill, spends a skill point (`uq`, `ue`, `ur` in `carry.js`).
 - Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
 - `A` (`X` with WASD), then a click: attack and guard. The click counts for a small circle (`GUARD.click` in `rules.js`): the enemy closest to the pointer in it, heroes first, else the ground. When the target is gone or the place is reached, the hero guards that region (`GUARD.r`), follows nobody further than `GUARD.leash` beyond it, and comes back (`after`, `scan` and `head` in `orders.js`; `tools/guard.mjs` checks it with every hero). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).
 - Auto attack (in the settings, on by default): after a click on somebody, the hero goes on to the next enemy, creep or tower within `GUARD.next` when that one falls (`next` in `orders.js`), until a click on the ground. He walks up to a tower by himself only while soldiers of his side stand in its ring (`cover`). `node tools/next.mjs` checks it with every hero.

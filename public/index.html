@@ -32,19 +32,19 @@
 <section id="load"><h1>Hedgefall</h1><p id="loadt">Planting the garden</p><div class="track"><i id="loadfill"></i></div></section>
 
 <main id="menu">
-  <header><h1>Hedgefall</h1></header>
-  <section id="game"><div id="modes"></div><p id="modet"></p><div id="sizes" class="set"><span>Teams</span><div class="seg"><button data-v="2">2 v 2</button><button data-v="3">3 v 3</button><button data-v="5">5 v 5</button></div></div><div id="wipes" class="set"><span>Knock-outs to win</span><div class="seg"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div></section>
-  <section id="card" aria-live="polite">
-    <div class="top"><h2 id="hname"></h2><span id="hrole"></span></div>
-    <p id="hline"></p>
-    <div id="hstats"></div>
-    <ul id="hskills"></ul>
-    <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><button id="srv" hidden></button><div id="seats"></div><div id="talk"><ul id="talklog" aria-live="polite"></ul><form id="talkf"><input id="talkin" maxlength="160" autocomplete="off" placeholder="Write to the room" aria-label="Write to the room"><button>Send</button></form></div></section>
-    <div class="set"><span>Computers</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
-    <div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div>
+  <header id="top">
+    <div class="l"><h1>Hedgefall</h1><button id="arenab" class="ghost" hidden>Practice</button><button id="modelb" class="ghost" hidden>Models</button></div>
+    <div id="modes" role="group" aria-label="What to play"></div>
+    <div id="tools"><button id="howb" class="ghost">How to play</button><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ghost gear" id="gearm" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="1.900"/><path stroke-width="4" d="M12 2.600v1.600M12 19.800v1.600M2.600 12h1.600M19.800 12h1.600M5.400 5.400l1.100 1.100M17.500 17.500l1.100 1.100M18.600 5.400l-1.100 1.100M6.500 17.500l-1.100 1.100"/></svg></button></div>
+  </header>
+  <section id="picks" aria-label="Choose a hero"></section>
+  <section id="rules"><p id="modet"></p><div id="sizes" class="set"><span>Teams</span><div class="seg"><button data-v="2">2 v 2</button><button data-v="3">3 v 3</button><button data-v="5">5 v 5</button></div></div><div id="wipes" class="set"><span>Knock-outs to win</span><div class="seg"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div></section>
+  <section id="info"><h2 id="hname" aria-live="polite"></h2>
+    <div id="hero"><p id="hline"></p><div id="hstats"></div></div>
+    <div id="hsk"><ul id="hskills"></ul><p id="hskt"></p></div>
+    <div id="go"><div class="set"><span>Computers</span><div class="seg" id="lvls"><button data-v="none" class="only">None</button><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div><div id="cta"><button id="play">Play</button><button id="friends">With friends</button></div></div>
   </section>
-  <nav id="picks" aria-label="Choose a hero"></nav>
-  <div id="tools"><button id="arenab" class="ghost" hidden>Practice</button><button id="modelb" class="ghost" hidden>Models</button><button class="ghost full" id="fullm" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="ghost gear" id="gearm" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="1.900"/><path stroke-width="4" d="M12 2.600v1.600M12 19.800v1.600M2.600 12h1.600M19.800 12h1.600M5.400 5.400l1.100 1.100M17.500 17.500l1.100 1.100M18.600 5.400l-1.100 1.100M6.500 17.500l-1.100 1.100"/></svg></button><button id="howb" class="ghost">How to play</button></div>
+  <section id="room" hidden><div class="codebar"><span>Room</span><b id="code"></b><button id="copy">Copy link</button></div><button id="srv" hidden></button><div id="seats"></div><div id="talk"><ul id="talklog" aria-live="polite"></ul><form id="talkf"><input id="talkin" maxlength="160" autocomplete="off" placeholder="Write to the room" aria-label="Write to the room"><button>Send</button></form></div></section>
 </main>
 
 <section id="servers" class="veil" hidden>
@@ -70,7 +70,7 @@
 <section id="how" class="veil" hidden>
   <div class="sheet"><button id="howx" class="x" aria-label="Close">Close</button>
     <h2>How to play</h2>
-    <p>Creeps, heroes, pots and chests give experience, and experience raises your level. It goes at once to whoever strikes the last blow; there is nothing to pick up. Your first skill is open from the start, the second opens at level 3 and the big one at level 6. Every skill has four levels and gets better by itself every four levels of your hero, who can reach level 20. You can press several skills in a row: each one waits until the one before is finished. Point at any skill to see exactly what it does and how it is aimed. Chests also give a treasure to use. Every so often a golden sprout runs through the garden; catch it for a rare one.</p>
+    <p>Creeps, heroes, pots and chests give experience, and experience raises your level. It goes at once to whoever strikes the last blow; there is nothing to pick up. You start with one skill point and get more as your level rises, up to twelve. Each point teaches your hero a skill or makes it better, and you choose which: click the + over it, or hold Shift and press its key. Every skill has four levels; the big one can be learned from level 6. Your hero can reach level 20. You can press several skills in a row: each one waits until the one before is finished. Point at any skill to see exactly what it does and how it is aimed. Click any hero with the left button to see his skills, which of them are ready, and what he carries; a click on his picture at the top takes the view to him. Chests also give a treasure to use. Every so often a golden sprout runs through the garden; catch it for a rare one.</p>
     <p><b>Attacks and skills:</b> every hero has a fixed attack range. An attack begins only when the target is inside it, and then it lands; walking away does not help. A leap, a push, a swap, hiding or a shield does. Skills for one hero follow them in the same way. Skills that fly in a straight line can miss, so aim them.</p>
     <p><b>Team fight:</b> you come back after 10 seconds, but if everybody in a team is down at the same moment, the match is over. <b>Base attack:</b> walk with your soldiers, because towers shoot at them first. Towers and Hearts strike everybody inside their ring, and only from inside it can they be hurt. In there they see invisible heroes too, and so does their team. Left alone, they slowly heal. The outer tower of a lane must fall before the inner one can be hurt, and one inner tower before the Heart. The pool at home heals you. Heroes who fight close up take a third less from towers and soldiers.</p>
     <div class="cols"><div><h3>Keys</h3><ul id="keys"></ul></div><div><h3>Treasure</h3><ul id="itemrow"></ul></div></div>
@@ -90,6 +90,8 @@
         <p id="castt" class="note"></p>
         <div class="set"><span>Auto attack</span><div class="seg" id="autom"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
         <p id="autot" class="note"></p>
+        <div class="set"><span>Skill points</span><div class="seg" id="learnm"><button data-v="me">I choose</button><button data-v="auto">Automatic</button></div></div>
+        <p id="learnt" class="note"></p>
         <h3>View</h3>
         <div class="set"><span>Your hero</span><div class="seg" id="followm"><button data-v="yes">View follows him</button><button data-v="no">View stays put</button></div></div>
         <p id="followt" class="note"></p>
@@ -127,7 +129,8 @@
   <button id="recenter" hidden><kbd>Space</kbd>Back to your hero</button>
   <div id="dead" hidden><span>Back in </span><b>4</b></div>
   <div id="buffs"></div>
-  <div id="deck"><div id="me"><img id="face" alt=""><span id="lvl">1</span></div><div id="right"><div id="hp"><i id="hpfill"></i><span id="hptext"></span></div><div id="xp"><i id="xpfill"></i></div><div id="skills"></div></div></div>
+  <div id="deck"><div id="me"><img id="face" alt=""><span id="lvl">1</span></div><div id="right"><div id="hp"><i id="hpfill"></i><span id="hptext"></span></div><div id="xp"><i id="xpfill"></i></div><div id="skills"></div></div><p id="pts" hidden></p></div>
+  <section id="who" aria-label="The one you clicked on" hidden></section>
   <div id="stick"><i id="knob"></i></div><button id="atk" aria-label="Attack"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 6L16 28M38 6l-2 12M38 6L26 8M10 26l12 12M14 34l-7 7"/></svg></button><button id="useb">Use</button>
 </div>
 <div id="tip" role="tooltip" hidden></div>

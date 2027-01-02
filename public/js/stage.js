@@ -25,7 +25,7 @@ export class Stage {
   /** Put a hero on the stage. */
   load(key) {
     const A = this.app, V = A.view; this.key = key; const foe = key === 'rollo' ? 'morel' : 'rollo', S = this.S = A.sim = new Sim({ mode: 'drill', map: 'stage', seed: 7, heroes: [{ key, name: INFO[key].name, team: 0 }, { key: foe, name: INFO[foe].name, team: 1 }] }); A.me = 0;
-    S.gain = () => {}; S.goldT = 1e9; const kill = S.kill.bind(S); S.kill = h => { if (h.id === 0 && this.now === 'fall') kill(h); else h.hp = h.max; }; for (const h of S.heroes) h.lvl = 6; S.heroes[1].dead = 1e9;
+    S.gain = () => {}; S.goldT = 1e9; const kill = S.kill.bind(S); S.kill = h => { if (h.id === 0 && this.now === 'fall') kill(h); else h.hp = h.max; }; for (const h of S.heroes) { h.lvl = 6; h.rk = null; } S.heroes[1].dead = 1e9;
     V.orbit = this.cam; V.begin(S, 0); this.cam.snap = true; this.play('stand'); A.sel = ORDER.indexOf(key); A.store.set('hero', A.sel); this.names();
   }
   /** Everything back to the beginning, then do this. */

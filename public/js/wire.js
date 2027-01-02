@@ -1,15 +1,15 @@
 // What travels between a player and the room. Both ends use this file, so they always agree.
 // Raise VER when rules or messages change: old open tabs are then told to reload.
 import { target } from './orders.js';
-export const VER = '13', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
+export const VER = '14', TICK = 1 / 60, SNAP = 2; // the room thinks 60 times a second and reports every second tick
 const R = Math.round, C = v => R(v * 100), M = v => R(v * 1000);
 export { EDGES } from './carry.js';
 
 // ---- one tick of a player's hands: steering, pointer, buttons, whom a skill is for, a new order (see orders.js)
-export const packIn = u => { const f = (u.hit ? 1 : 0) | (u.q ? 2 : 0) | (u.e ? 4 : 0) | (u.r ? 8 : 0) | (u.item ? 16 : 0) | (u.use ? 32 : 0) | (u.near ? 64 : 0) | (u.ax === undefined ? 128 : 0), a = [C(u.mx || 0), C(u.mz || 0), u.ax === undefined ? 0 : C(u.ax), u.az === undefined ? 0 : C(u.az), f]; if (u.tg || u.cmd) a.push(u.tg ? [u.tg.k, u.tg.id] : 0); if (u.cmd) a.push(u.cmd.map(v => typeof v === 'number' && !Number.isInteger(v) ? C(v) / 100 : v)); return a; };
+export const packIn = u => { const f = (u.hit ? 1 : 0) | (u.q ? 2 : 0) | (u.e ? 4 : 0) | (u.r ? 8 : 0) | (u.item ? 16 : 0) | (u.use ? 32 : 0) | (u.near ? 64 : 0) | (u.ax === undefined ? 128 : 0) | (u.uq ? 256 : 0) | (u.ue ? 512 : 0) | (u.ur ? 1024 : 0), a = [C(u.mx || 0), C(u.mz || 0), u.ax === undefined ? 0 : C(u.ax), u.az === undefined ? 0 : C(u.az), f]; if (u.tg || u.cmd) a.push(u.tg ? [u.tg.k, u.tg.id] : 0); if (u.cmd) a.push(u.cmd.map(v => typeof v === 'number' && !Number.isInteger(v) ? C(v) / 100 : v)); return a; };
 const lim = (v, a) => Number.isFinite(v) ? Math.max(-a, Math.min(a, v)) : 0;
 export function readIn(a) {
-  if (!Array.isArray(a)) return {}; const f = a[4] | 0, u = { mx: lim(a[0] / 100, 1), mz: lim(a[1] / 100, 1), hit: !!(f & 1), q: !!(f & 2), e: !!(f & 4), r: !!(f & 8), item: !!(f & 16), use: !!(f & 32), near: !!(f & 64) };
+  if (!Array.isArray(a)) return {}; const f = a[4] | 0, u = { mx: lim(a[0] / 100, 1), mz: lim(a[1] / 100, 1), hit: !!(f & 1), q: !!(f & 2), e: !!(f & 4), r: !!(f & 8), item: !!(f & 16), use: !!(f & 32), near: !!(f & 64), uq: !!(f & 256), ue: !!(f & 512), ur: !!(f & 1024) };
   if (!(f & 128)) { u.ax = lim(a[2] / 100, 120); u.az = lim(a[3] / 100, 120); } else u.near = false; if (Array.isArray(a[5])) u.tg = target({ k: a[5][0], id: a[5][1] }); if (Array.isArray(a[6])) u.cmd = a[6].slice(0, 4); return u;
 }
 
@@ -18,12 +18,12 @@ const DASH = h => h.dash ? h.dash.soft ? 8192 : 4096 : 0;
 const heroOut = h => [C(h.x), C(h.z), C(h.yaw), C(h.vx), C(h.vz), R(h.hp), h.max, h.lvl, h.xp, h.kills, h.deaths, C(Math.max(0, h.dead)),
   (h.stun > .14 ? 1 : 0) | (h.froz ? 2 : 0) | (h.slowT > 0 ? 4 : 0) | (h.guard > .1 ? 8 : 0) | (h.winter > 0 ? 16 : 0) | (h.invis > 0 ? 32 : 0) | (h.reveal > 0 ? 64 : 0) | (h.shield > 0 ? 128 : 0) | (h.root > 0 ? 256 : 0) | (h.haste > 0 ? 512 : 0) | (h.giant > 0 ? 1024 : 0) | (h.pull ? 2048 : 0) | DASH(h) | (h.untouch > 0 ? 16384 : 0) | (h.bub > 0 ? 32768 : 0)
   | (h.sleep > 0 ? 1 << 16 : 0) | (h.fury > 0 ? 1 << 17 : 0) | (h.phase > 0 ? 1 << 18 : 0) | (h.shell > 0 ? 1 << 19 : 0) | (h.spin > 0 ? 1 << 20 : 0) | (h.burnT > 0 ? 1 << 21 : 0) | (h.canopy > 0 ? 1 << 22 : 0) | (h.run ? h.run.k === 'dig' ? 1 << 24 : 1 << 23 : 0),
-  h.opening ? h.opening.i + 1 : 0, h.opening ? C(h.opening.t) : 0, h.key === 'tatters' && h.act && h.act.k === 'r' && !h.act.done ? [C(h.act.aim), C(h.act.t), h.act.tg ? h.act.tg.id : -1] : 0];
+  h.opening ? h.opening.i + 1 : 0, h.opening ? C(h.opening.t) : 0, h.key === 'tatters' && h.act && h.act.k === 'r' && !h.act.done ? [C(h.act.aim), C(h.act.t), h.act.tg ? h.act.tg.id : -1] : 0, h.rk ? 1 + h.rk.q + h.rk.e * 5 + h.rk.r * 25 : 0];
 const MORE = [['sleep', 1 << 16], ['fury', 1 << 17], ['phase', 1 << 18], ['shell', 1 << 19], ['spin', 1 << 20], ['burnT', 1 << 21], ['canopy', 1 << 22]];
 export function heroIn(h, a, body) { // body: also take the place in the garden
   if (body) { h.x = a[0] / 100; h.z = a[1] / 100; h.yaw = a[2] / 100; h.vx = a[3] / 100; h.vz = a[4] / 100; }
   h.hp = a[5]; h.max = a[6]; h.lvl = a[7]; h.xp = a[8]; h.kills = a[9]; h.deaths = a[10]; h.dead = a[11] / 100; const f = a[12], on = (b, v = 1) => f & b ? v : 0;
-  h.froz = !!on(2); h.guard = on(8); h.shield = on(128); h.untouch = on(16384); h.reveal = on(64); for (const [k, b] of MORE) h[k] = on(b); h.opening = a[13] ? { i: a[13] - 1, t: a[14] / 100 } : null; h.lastF = f;
+  h.froz = !!on(2); h.guard = on(8); h.shield = on(128); h.untouch = on(16384); h.reveal = on(64); for (const [k, b] of MORE) h[k] = on(b); h.opening = a[13] ? { i: a[13] - 1, t: a[14] / 100 } : null; h.lastF = f; { const n = a[16] - 1; h.rk = n < 0 ? null : { q: n % 5, e: (n / 5 | 0) % 5, r: n / 25 | 0 }; }
   if (body) { h.stun = on(1); h.slowT = on(4); h.slow = 0; h.winter = on(16); h.invis = on(32); h.root = on(256); h.haste = on(512); h.giant = on(1024); h.bub = on(32768); h.run = f & 3 << 23 ? { k: f & 1 << 24 ? 'dig' : 'roll', a: h.yaw, t: 1 } : null; h.pull = on(2048) ? { by: -1 } : null; h.dash = f & 12288 ? { soft: !!(f & 8192), t: 1 } : null; h.act = a[15] ? { k: 'r', aim: a[15][0] / 100, t: a[15][1] / 100, w: 1.1, done: false, tg: a[15][2] >= 0 ? { k: 'hero', id: a[15][2] } : null } : null; }
 }
 
@@ -39,6 +39,12 @@ export function meIn(h, a) {
   const c = a[7]; h.act = c ? { k: c[0], t: c[1] / 1000, w: c[2] / 1000, d: c[3] / 1000, mv: c[4] / 1000, aim: c[5] / 1000, done: !!c[6], tg: c[7] ? { k: c[7][0], id: c[7][1] } : null, item: c[8] || undefined, free: !!c[9], ...(c[10] ? { px: c[10][0] / 100, pz: c[10][1] / 100 } : {}) } : null;
   const d = a[8]; h.dash = d ? { vx: d[0] / 1000, vz: d[1] / 1000, t: d[2] / 1000, ghost: !!d[3], x: d[4] / 1000, z: d[5] / 1000, soft: !!d[6] } : null; h.pull = a[9] ? { by: -1 } : null; h.item = a[10] || null; h.line = a[11].map(b => ({ k: b[0], t: b[1] / 1000, age: b[2] / 1000, tg: b[3] ? { k: b[3][0], id: b[3][1] } : null, x: b[4] / 1000, z: b[5] / 1000, a: b[6] / 1000 })); h.combo = a[12]; h.wellT = a[13] / 1000; h.run = a[14] ? { k: a[14][0], t: a[14][1] / 1000, a: a[14][2] / 1000, hit: [], seen: new Set() } : null;
 }
+
+// ---- somebody I have clicked on: what he can do right now, and what works on him
+const WORKS = { fury: 'fury', cloak: 'invis', ghost: 'phase', giant: 'giant', boots: 'haste', bark: 'shieldT' };
+export const lookOut = h => [h.id, ['q', 'e', 'r'].map(k => C(h.cd[k])), h.item || 0, Object.entries(WORKS).filter(([, k]) => h[k] > 0).map(([n, k]) => [n, C(h[k])])];
+/** The same as an object: { cd, item, on: [[treasure, seconds left]] }. */
+export const lookIn = a => ({ id: a[0], cd: { q: a[1][0] / 100, e: a[1][1] / 100, r: a[1][2] / 100 }, item: a[2] || null, on: a[3].map(([n, t]) => [n, t / 100]) });
 
 // ---- the garden
 const bits = (L, f) => L.reduce((n, v, i) => f(v) ? n | 1 << i : n, 0);
