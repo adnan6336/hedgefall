@@ -1,5 +1,6 @@
 // The small map in the corner: the garden drawn flat, and everybody on it as a simple face. My side is always blue, the others
 // red, and I am the big one with the gold ring. A click looks there, a right click walks there, an attack click attacks there.
+// A skill or treasure that reaches everywhere can be aimed on it, too.
 const BLUE = '#2f7fe8', RED = '#e5352b', DARK = '#0f2036', o = (x, y, r) => `M${x} ${y - r}a${r} ${r} 0 1 0 .01 0z`;
 // faces on a 24 x 24 field: w white, k dark, s dark line
 const FACE = {
@@ -26,12 +27,13 @@ export function face(key, col, d, me) {
 export class MiniMap {
   constructor(app) {
     this.app = app; this.c = document.getElementById('mini'); this.box = document.getElementById('map'); let look = false; const c = this.c, ok = () => app.state === 'play' && app.input.on && this.S;
-    c.addEventListener('pointerdown', e => { if (!ok() || e.button === 1) return; e.preventDefault(); const p = this.at(e); if (e.button === 2 || app.input.aim) { app.input.clicks.push({ b: e.button, map: p }); return; } look = true; try { c.setPointerCapture(e.pointerId); } catch { } app.view.look(p.x, p.z); });
+    c.addEventListener('pointerdown', e => { if (!ok() || e.button === 1) return; e.preventDefault(); const p = this.at(e); if (e.button === 2 || app.input.aim || app.input.wide(app.input.armed?.a)) { app.input.clicks.push({ b: e.button, map: p }); return; } look = true; try { c.setPointerCapture(e.pointerId); } catch { } app.view.look(p.x, p.z); });
+    app.input.onMap = () => { const W = app.input.W; return W.map && W.in && ok() && c.offsetParent ? this.at({ clientX: W.x, clientY: W.y }) : null; }; this.hits = [];
     c.addEventListener('pointermove', e => { if (look && ok()) { const p = this.at(e); app.view.look(p.x, p.z); } });
     for (const q of ['pointerup', 'pointercancel']) c.addEventListener(q, e => { if (look && e.pointerType === 'touch' && app.view.sim) app.view.home(); look = false; }); c.addEventListener('contextmenu', e => e.preventDefault());
   }
   at(e) { const r = this.c.getBoundingClientRect(), M = this.S.M, b = this.edge, u = Math.max(0, Math.min(1, (e.clientX - r.left - b) / (r.width - 2 * b))), v = Math.max(0, Math.min(1, (e.clientY - r.top - b) / (r.height - 2 * b))), k = 2.6; return { x: Math.max(k - M.hw, Math.min(M.hw - k, (u * 2 - 1) * M.hw)), z: Math.max(k - M.hh, Math.min(M.hh - k, (v * 2 - 1) * M.hh)) }; }
-  begin(sim, me) { this.S = sim; this.me = me; this.key = ''; this.size(); }
+  begin(sim, me) { this.S = sim; this.me = me; this.hits = []; this.key = ''; this.size(); }
   /** As big as the window allows without touching the skill bar. On a phone it is small and in the upper corner. */
   size() {
     const S = this.S; if (!S) return; const M = S.M, W = innerWidth, H = innerHeight, small = W <= 760 || W < H, touch = document.body.classList.contains('touch'), wide = M.name === 'lanes'; let w;
@@ -61,7 +63,15 @@ export class MiniMap {
     for (const t of S.troops) dot(t.x, t.z, 1.9, t.team === me.team ? BLUE : RED, '#fff', .9); if (S.gold) dot(S.gold.x, S.gold.z, 4.6 + Math.sin(now / 120), '#ffb400', '#fff', 2);
     { const p = [[0, 0], [V.w, 0], [V.w, V.h], [0, V.h]].map(([x, y]) => V.ground(x, y)); g.beginPath(); for (const q of p) g.lineTo(X(q.x), Z(q.z)); g.closePath(); g.lineJoin = 'round'; if (V.free) { g.lineWidth = 4 * u; g.strokeStyle = DARK + 'aa'; g.stroke(); } g.lineWidth = (V.free ? 2.2 : 1.4) * u; g.strokeStyle = V.free ? '#fff' : '#ffffffb0'; g.stroke(); } // what the screen shows right now
     const G = this.app.orders?.goal; if (G && !G.done && me.dead <= 0) { const x = X(G.x), y = Z(G.z), r = (4 + Math.sin(now / 130)) * u, c = G.atk ? RED : '#1fae55'; g.beginPath(); g.moveTo(X(me.x), Z(me.z)); g.lineTo(x, y); g.setLineDash([4 * u, 4 * u]); g.lineWidth = 1.8 * u; g.strokeStyle = c; g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.lineCap = 'round'; g.lineWidth = 5 * u; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 2.8 * u; g.strokeStyle = c; g.stroke(); }
+    this.comets(g, X, Z, k, u, now, me);
     const put = (h, i) => { const t = this.tok[i]; g.drawImage(t, X(h.x) - t.width / 2, Z(h.z) - t.height / 2); }; S.heroes.forEach((h, i) => { if (i !== this.me && h.dead <= 0 && V.seen(h)) put(h, i); });
     if (me.dead <= 0) { const t = this.tok[this.me], r = t.width / 2, x = X(me.x), y = Z(me.z), a = V.heroes[this.me]?.yaw ?? me.yaw, p = (now / 1400) % 1; g.beginPath(); g.arc(x, y, r + p * 9 * u, 0, 7); g.lineWidth = 2.4 * u; g.strokeStyle = `rgba(255,210,63,${(1 - p).toFixed(2)})`; g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI - a); g.beginPath(); g.moveTo(0, -r - 6 * u); g.lineTo(5 * u, -r + 1.5 * u); g.lineTo(-5 * u, -r + 1.5 * u); g.closePath(); g.fillStyle = '#ffd23f'; g.strokeStyle = DARK; g.lineWidth = 1.4 * u; g.fill(); g.stroke(); g.restore(); put(me, this.me); }
+  }
+  /** Where I am about to send a comet, the ones of my side on their way, and where one has just struck. */
+  comets(g, X, Z, k, u, now, me) {
+    const S = this.S, A = this.app.view.aim, ring = (x, z, r, c, w, a = 1) => { g.globalAlpha = a; g.beginPath(); g.arc(X(x), Z(z), Math.max(.1, r), 0, 7); g.lineWidth = (w + 2) * u; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = w * u; g.strokeStyle = c; g.stroke(); g.globalAlpha = 1; };
+    if (A?.s?.range === Infinity) { const [x, z] = S.inside(A.x, A.z); g.globalAlpha = .35; g.beginPath(); g.arc(X(x), Z(z), A.s.r * k, 0, 7); g.fillStyle = '#1583ff'; g.fill(); ring(x, z, A.s.r * k, '#1583ff', 1.8); }
+    for (const z of S.zones) if (z.kind === 'comet' && (z.owner === me.id || S.team && S.heroes[z.owner].team === me.team)) { const q = Math.min(1, z.t / z.life); ring(z.x, z.z, z.r * k, RED, 1.6); ring(z.x, z.z, z.r * k * (1 + 2.4 * (1 - q)), '#ff8a3c', 1.6, .3 + q * .7); }
+    this.hits = this.hits.filter(h => now - h.t < 650); for (const h of this.hits) { const q = (now - h.t) / 650; g.globalAlpha = (1 - q) * .8; g.beginPath(); g.arc(X(h.x), Z(h.z), h.r * k * (.6 + q * .9), 0, 7); g.fillStyle = '#ffb347'; g.fill(); g.globalAlpha = 1; }
   }
 }

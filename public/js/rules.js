@@ -115,7 +115,7 @@ export const AIM = { bomb: 'area', comet: 'area', snare: 'place', shove: 'dir', 
 export const ITEM = {
   bomb: { dmg: 165, r: 2.6, range: 9 }, snare: { dmg: 70, root: 1.7, t: 45 }, boots: { t: 5, fast: .42 }, bark: { hp: 260, t: 7 }, bell: { range: 13, stun: .7 },
   shove: { range: 7.5 }, cloak: { t: 6, fast: .2 }, ghost: { t: 3.5 }, flask: {}, fury: { t: 7, times: 2 },
-  giant: { t: 10, hp: .5, dmg: .35, cut: .25 }, comet: { dmg: 340, r: 3.6, range: 12, wait: 1.15 },
+  giant: { t: 10, hp: .5, dmg: .35, cut: .25 }, comet: { dmg: 340, r: 3.6, range: Infinity, wait: 1.15 } /* anywhere in the garden */,
 };
 /** Blows it takes to break a chest that nobody has opened. A treasure lying on the ground breaks at the first. */
 export const CRACK = 3;

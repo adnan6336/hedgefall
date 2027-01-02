@@ -90,6 +90,7 @@ three.js (in `public/vendor`) is included under the MIT licence. All sounds and 
 `PRESETS` and `ACTIONS` in `public/js/input.js` hold the keys; a player can change each of them in the settings.
 
 - Left click only looks: at a hero (skills, cooldowns, treasure, what works on him), a creep, a tower. In a room the player tells whom he looks at (`look` in `room.js`), and only his report carries that hero's cooldowns, never those of somebody he cannot see.
+- The Pocket Comet reaches the whole garden (`range: Infinity` in `rules.js`). Anything with that range can also be aimed on the small map (`wide` and `onMap` in `input.js`).
 - Shift or Ctrl with a skill key, or the + over a skill, spends a skill point (`uq`, `ue`, `ur` in `carry.js`).
 - Right click walks or attacks when it comes up. Held for 0.15 s and dragged, it moves the camera instead and orders nothing. The edge of the screen moves it too.
 - `A` (`X` with WASD), then a click: attack and guard. The click counts for a small circle (`GUARD.click` in `rules.js`): the enemy closest to the pointer in it, heroes first, else the ground. When the target is gone or the place is reached, the hero guards that region (`GUARD.r`), follows nobody further than `GUARD.leash` beyond it, and comes back (`after`, `scan` and `head` in `orders.js`; `tools/guard.mjs` checks it with every hero). On a treasure or a closed chest it breaks it (`wreck` in `sim.js`, blows for a chest: `CRACK` in `rules.js`).

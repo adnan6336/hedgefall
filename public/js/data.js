@@ -47,7 +47,7 @@ export const INFO = {
 export const ITEM = {
   flask: ['Life Flask', 'Drink it and your health is full again.'], cloak: ['Shade Cloak', 'Only towers can see you for a while, and you run faster. Attacking ends it.'], fury: ['Double Damage', 'Everything you do hurts twice as much.'], ghost: ['Ghost Step', 'Walk straight through hedges, stones and people.'], shove: ['Shove Staff', 'A mighty push where you point, over any hedge. Get in, or get out.'],
   bomb: ['Boom Gourd', 'Throw it. Big blast, big shove.'], snare: ['Snare Vine', 'Lay a hidden trap that holds a hero in place.'], boots: ['Winged Boots', 'Run much faster. Shakes off slows and traps.'], bark: ['Bark Shield', 'Soaks up damage before your health does.'], bell: ['Swap Bell', 'Trade places with an enemy in sight and stun them.'],
-  giant: ['Giant Seed', 'Grow huge: more health, more damage, tougher skin.'], comet: ['Pocket Comet', 'Call a comet down where you aim.'],
+  giant: ['Giant Seed', 'Grow huge: more health, more damage, tougher skin.'], comet: ['Pocket Comet', 'Call a comet down anywhere in the garden. Click the place, or click on the small map.'],
 };
 
 // ---------- exact numbers, always read from the rules, so the text can never be out of date
@@ -73,7 +73,7 @@ export function skillFacts(hero, s, lvl = 1, rank = 0) {
   const T = INFO[hero].skills[s], K = GATE[s].map((_, n) => skill(hero, s, n + 1)), F = K.map(k => F2[hero + '.' + s](k, lvl)); return { name: T[0], text: T[1], cool: merge(K.map(k => sec(k.c)), rank), opens: OPENS[s], open: rank > 0, rank, next: GATE[s][rank], at: GATE[s], type: TYPE[K[0].type], rows: F[0].map(([n], i) => [n, merge(F.map(f => f[i][1]), rank)]) };
 }
 const I2 = { bomb: k => [['Damage', k.dmg], ['Radius', n1(k.r)], ['Range', n1(k.range)]], snare: k => [['Damage', k.dmg], ['Holds for', sec(k.root)], ['Lies ready', sec(k.t)]], boots: k => [['Speed', `+${pc(k.fast)}`], ['Lasts', sec(k.t)]], bark: k => [['Soaks up', k.hp], ['Lasts', sec(k.t)]], bell: k => [['Range', n1(k.range)], ['Stun', sec(k.stun)]],
-  shove: k => [['Push', n1(k.range)]], cloak: k => [['Hidden for', sec(k.t)], ['Speed', `+${pc(SKILLS.flick.q.fast)}`]], ghost: k => [['Lasts', sec(k.t)]], flask: () => [['Heals', 'Everything']], fury: k => [['Damage', `× ${k.times}`], ['Lasts', sec(k.t)]], giant: k => [['Health', `+${pc(k.hp)}`], ['Damage', `+${pc(k.dmg)}`], ['You take', `${pc(k.cut)} less`], ['Lasts', sec(k.t)]], comet: k => [['Damage', k.dmg], ['Radius', n1(k.r)], ['Lands after', sec(k.wait)], ['Range', n1(k.range)]] };
+  shove: k => [['Push', n1(k.range)]], cloak: k => [['Hidden for', sec(k.t)], ['Speed', `+${pc(SKILLS.flick.q.fast)}`]], ghost: k => [['Lasts', sec(k.t)]], flask: () => [['Heals', 'Everything']], fury: k => [['Damage', `× ${k.times}`], ['Lasts', sec(k.t)]], giant: k => [['Health', `+${pc(k.hp)}`], ['Damage', `+${pc(k.dmg)}`], ['You take', `${pc(k.cut)} less`], ['Lasts', sec(k.t)]], comet: k => [['Damage', k.dmg], ['Radius', n1(k.r)], ['Lands after', sec(k.wait)], ['Range', k.range < 1e3 ? n1(k.range) : 'The whole garden']] };
 export const itemFacts = it => ({ name: ITEM[it][0], text: ITEM[it][1], type: TYPE[AIM[it] || 'self'], rows: I2[it](IT[it]) });
 /** The plain attack and the body, for the hero card. */
 export function bodyFacts(hero, lvl = 1) { const b = HEROES[hero], a = b.atk; return [['Health', Math.round(b.hp * (1 + GROW.hp * (lvl - 1)))], ['Attack', `${D(a.dmg, lvl)} every ${sec(a.cd)}`], ['Attack range', a.range ? n1(a.range) : `${n1(a.melee)}, close up`], ['Speed', n1(b.sp)]]; }

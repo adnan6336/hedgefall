@@ -17,7 +17,8 @@ export class Input {
   constructor(el) {
     this.k = {}; this.edge = {}; this.m = { x: 0, y: 0, down: false, right: false, t: -9, vx: 0, vy: 0, mt: -9, up: -9 }; this.keys = { ...PRESETS.arrows };
     this.aim = this.aimed = false; // the attack key was pressed: the next click says where
-    this.armed = null; // a skill is being aimed: { a, by }. by: 'key' goes off when the key comes up, 'click' at the next click
+    this.armed = null; // a skill is being aimed: { a, by }. by: 'key' goes off when the key comes up, 'click' at the next click, 'tap' at the next touch of the garden or the small map
+    this.spot = null; // where a click on the small map, or a finger, has sent a skill that reaches everywhere
     this.cast = 'hold'; // hold: shows while the key is down · now: at once · click: press, then click
     this.next = true; // auto attack: when one falls, on to the next close by
     this.arrows = 'walk'; this.edgePan = true; this.edgeV = 22; this.pad = null; this.padPrev = {}; this.touch = { on: false, mx: 0, mz: 0, atk: false }; this.on = false; this.onKey = () => {}; this.things = () => []; this.clicks = []; this.learn = []; this.press2 = null; this.hover = null; this.W = { x: 0, y: 0, in: false, ui: false };
@@ -27,7 +28,7 @@ export class Input {
       this.k[e.code] = true; if (e.code === K.hit) this.tap = true; if (e.code === K.aim) { if (this.armed?.by === 'key') this.go(); this.aim = true; this.aimed = false; this.armed = null; } if (e.code === K.stop) this.stop = true; for (const a of EDGES) if (K[a] && K[a] === e.code) this.down(a);
     });
     addEventListener('keyup', e => { this.k[e.code] = false; if (e.code === 'KeyH' || e.code === 'F1') this.k[this.keys.home] = false; if (e.code === this.keys.aim && this.aimed) this.aim = false; const A = this.armed; if (A && A.by === 'key' && e.code === this.keys[A.a]) this.go(); }); addEventListener('blur', () => { this.k = {}; this.m.down = this.m.right = false; this.lost = true; this.armed = null; this.W.in = false; });
-    addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const W = this.W; W.x = e.clientX; W.y = e.clientY; W.in = true; W.ui = e.target !== el; }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { this.W.in = false; });
+    addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const W = this.W; W.x = e.clientX; W.y = e.clientY; W.in = true; W.ui = e.target !== el; W.map = e.target.id === 'mini'; }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { this.W.in = false; });
     // While one mouse button is down, a second one only shows up as a move, so every event is asked which buttons are down now
     const mouse = e => { const [x, y] = at(e), B = e.buttons, M = this.m, T = stamp(e), gap = T - (M.mt || 0), rest = gap > .05; if (x !== M.x || y !== M.y) { const q = Math.max(.004, gap), u = rest ? 0 : .4; M.vx = M.vx * u + (x - M.x) / q * (1 - u); M.vy = M.vy * u + (y - M.y) / q * (1 - u); M.mt = T; } const vx = rest ? 0 : M.vx, vy = rest ? 0 : M.vy; M.x = x; M.y = y; M.t = T; for (const [b, bit, k] of [[0, 1, 'down'], [2, 2, 'right']]) { const d = !!(B & bit); if (d === M[k]) continue; if (d && (!this.on || e.button !== b)) continue; M[k] = d; if (d) { M.used = true; this.clicks.push({ b, x, y, t: T, vx, vy, from: rest ? T : M.mt }); } else if (b === 2) M.up = T; } };
     el.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') mouse(e); });
@@ -38,6 +39,9 @@ export class Input {
   /** How the skill or treasure under this key is aimed right now, or '' when there is nothing. */
   type(a) { const h = this.hero; return !h ? '' : a === 'item' ? h.item ? AIM[h.item] || 'self' : '' : a === 'use' ? 'self' : SKILLS[h.key][a].type; }
   spec(a) { const h = this.hero; return a === 'item' ? ITEM[h.item] : skill(h.key, a, Math.max(1, this.rank(a))); }
+  /** Does it reach every place of the garden? Then the small map can be used to aim it. */
+  wide(a) { return !!a && a !== 'use' && !!this.type(a) && this.type(a) !== 'self' && this.spec(a).range === Infinity; }
+  onMap = () => null; // the place under the pointer when it is over the small map: see minimap.js
   rank = () => 1; // the level of one of my skills
   pick = () => {}; // a left click on somebody or on the ground: see look.js
   grow = () => false; // may this skill be raised right now?
@@ -47,11 +51,11 @@ export class Input {
     if (this.cast === 'now' || !T || T === 'self' || !soon) { this.edge[a] = true; return; } this.armed = { a, by: this.cast === 'hold' ? 'key' : 'click' };
   }
   /** Its button on the screen was pressed: with a mouse the next click says where, with a finger it goes off at once. */
-  press(a) { if (this.touch.on || this.type(a) === 'self' || !this.type(a) || !(a === 'item' || this.hero.cd[a] <= READY && this.can?.(a))) this.edge[a] = true; else this.armed = this.armed?.a === a ? null : { a, by: 'click' }; }
+  press(a) { if (this.touch.on && this.wide(a)) { this.armed = this.armed?.a === a ? null : { a, by: 'tap' }; return; } if (this.touch.on || this.type(a) === 'self' || !this.type(a) || !(a === 'item' || this.hero.cd[a] <= READY && this.can?.(a))) this.edge[a] = true; else this.armed = this.armed?.a === a ? null : { a, by: 'click' }; }
   go() { if (this.armed) { this.edge[this.armed.a] = true; this.armed = null; } }
   /** An attack click was made. While the key stays down, the next click is one too. */
   shot() { this.aimed = true; this.aim = !!this.k[this.keys.aim]; }
-  reset() { this.edge = {}; this.tap = this.aim = false; this.armed = null; this.clicks = []; this.learn = []; this.press2 = null; this.k = {}; this.m.down = this.m.right = this.m.used = false; }
+  reset() { this.edge = {}; this.tap = this.aim = false; this.armed = this.spot = null; this.clicks = []; this.learn = []; this.press2 = null; this.k = {}; this.m.down = this.m.right = this.m.used = false; }
   /** The best thing to hit without a pointer: close, and roughly ahead. */
   ahead(h, foes, mx, mz) {
     let b = null, bs = 1e9; const R = Math.max(h.b.atk.range || 0, 7), mv = mx || mz ? Math.atan2(mx, mz) : h.yaw; for (const f of foes) { if (f.soft === false) continue; const d = Math.hypot(f.x - h.x, f.z - h.z); if (d > R + 1.5) continue; const a = Math.abs(((Math.atan2(f.x - h.x, f.z - h.z) - mv + 9.4248) % 6.2832) - 3.1416), s = d + a * 1.6 + (f.w || 0); if (s < bs) { bs = s; b = f; } } return b;
@@ -69,6 +73,7 @@ export class Input {
     // clicks
     if (this.stop) { this.stop = this.aim = false; this.armed = null; this.edge = {}; v.cmd = ['x', 1]; }
     for (const c of this.clicks) {
+      if (this.armed && c.b === 0 && this.wide(this.armed.a) && (c.map || c.touch)) { this.spot = c.map || view.ground(c.x, c.y); this.go(); continue; }
       if (c.map) { const q = orders.spot(c.map.x, c.map.z); this.armed = null; if (c.b === 2) { this.aim = false; v.cmd = ['w', q.x, q.z]; } else { v.cmd = ['c', q.x, q.z]; this.shot(); } view.mark(q.x, q.z, c.b !== 2); continue; } // on the small map
       if (this.armed && !c.touch) { if (c.b === 0) this.go(); else this.armed = null; if (c.b === 2) this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, off: true, p: view.ground(c.x, c.y) }; continue; } // a click sets the skill off, a right click puts it away
       const f = view.under(c.x, c.y, foes); if (c.b === 2) { this.press2 = { t: c.t, x: c.x, y: c.y, vx: c.vx, vy: c.vy, from: c.from, f, p: view.ground(c.x, c.y), off: this.aim }; this.aim = false; continue; }
@@ -83,10 +88,10 @@ export class Input {
     } this.lost = false;
     this.scroll(view, dt, walk, arrow); if (hit) v.hit = true; v.mx = mx; v.mz = mz;
     // where I point: the mouse if there is one, else the stick, else whoever is in front of me
-    if (!aim) { if (mouse) { aim = view.ground(this.m.x, this.m.y); } else { const o = orders.foe && orders.find(), b = o ? { x: o.x, z: o.z, vx: o.vx, vz: o.vz, k: orders.foe.k, id: orders.foe.id } : this.ahead(h, foes, mx, mz), A = h.b.atk, dir = mx || mz ? Math.atan2(mx, mz) : h.yaw; if (b) { const lead = A.v ? Math.hypot(b.x - h.x, b.z - h.z) / A.v * .8 : 0; aim = { x: b.x + (b.vx || 0) * lead, z: b.z + (b.vz || 0) * lead }; this.auto = b; } else { aim = { x: h.x + Math.sin(dir) * 6, z: h.z + Math.cos(dir) * 6 }; this.auto = null; } } } v.ax = aim.x; v.az = aim.z;
+    if (!aim) { aim = this.spot || this.wide(Object.keys(this.edge)[0] || this.armed?.a) && this.onMap() || null; if (aim) { /* on the small map */ } else if (mouse) { aim = view.ground(this.m.x, this.m.y); } else { const o = orders.foe && orders.find(), b = o ? { x: o.x, z: o.z, vx: o.vx, vz: o.vz, k: orders.foe.k, id: orders.foe.id } : this.ahead(h, foes, mx, mz), A = h.b.atk, dir = mx || mz ? Math.atan2(mx, mz) : h.yaw; if (b) { const lead = A.v ? Math.hypot(b.x - h.x, b.z - h.z) / A.v * .8 : 0; aim = { x: b.x + (b.vx || 0) * lead, z: b.z + (b.vz || 0) * lead }; this.auto = b; } else { aim = { x: h.x + Math.sin(dir) * 6, z: h.z + Math.cos(dir) * 6 }; this.auto = null; } } } v.ax = aim.x; v.az = aim.z;
     const who = a => { const f = mouse ? this.whom(view, foes, orders, aim) : this.auto?.k === 'hero' ? this.auto : foes.filter(q => q.k === 'hero').sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z))[0]; return f ? { k: 'hero', id: f.id } : null; };
-    if (!this.wait) for (const a in this.edge) { delete this.edge[a]; this.aim = false; v[a] = true; if (this.type(a) === 'unit') v.tg = who(a); break; } /* one after the other, in the order they were pressed */ if (this.armed && (h.dead > 0 || this.armed.a === 'item' && !h.item)) this.armed = null;
-    const A = this.armed; this.show = A ? { type: this.type(A.a), s: this.spec(A.a), a: A.a, x: aim.x, z: aim.z, tg: this.type(A.a) === 'unit' ? who(A.a) : null } : this.aim ? { type: 'attack', x: aim.x, z: aim.z } : null;
+    if (!this.wait) for (const a in this.edge) { delete this.edge[a]; this.aim = false; v[a] = true; if (this.type(a) === 'unit') v.tg = who(a); this.spot = null; break; } /* one after the other, in the order they were pressed */ if (this.armed && (h.dead > 0 || this.armed.a === 'item' && !h.item)) this.armed = null;
+    const A = this.armed; this.show = A && A.by !== 'tap' ? { type: this.type(A.a), s: this.spec(A.a), a: A.a, x: aim.x, z: aim.z, tg: this.type(A.a) === 'unit' ? who(A.a) : null } : this.aim ? { type: 'attack', x: aim.x, z: aim.z } : null;
     this.hover = mouse && !this.press2?.on && !this.W.ui ? this.aim ? this.near(view, this.m.x, this.m.y, foes) : view.under(this.m.x, this.m.y, foes) : null; return v;
   }
   /** Is the right button pulling the map, or is this only a click of a hand in motion? Whoever clicks in passing keeps his speed or slows down.

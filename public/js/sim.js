@@ -197,7 +197,7 @@ export class Sim {
   }
   /** An explosion that hurts everybody, its maker by half; team mates are spared. */
   boom(x, z, r, dmg, src, o = {}) {
-    this.ev('boom', { x, z, r, kind: o.kind || 'gourd' }); for (const h of this.heroes) if (this.target(h) && hypot(h.x - x, h.z - z) < r + h.r) { const own = src && h.id === src.id; if (src && !own && h.team === src.team) continue; this.hurt(h, own ? dmg * .5 : dmg, src); if (o.knock) this.knock(h, atan2(h.x - x, h.z - z), o.knock); } this.smash(x, z, r, src, dmg);
+    this.ev('boom', { x, z, r, kind: o.kind || 'gourd', ...(o.kind === 'comet' ? { id: src.id } : {}) }); for (const h of this.heroes) if (this.target(h) && hypot(h.x - x, h.z - z) < r + h.r) { const own = src && h.id === src.id; if (src && !own && h.team === src.team) continue; this.hurt(h, own ? dmg * .5 : dmg, src); if (o.knock) this.knock(h, atan2(h.x - x, h.z - z), o.knock); } this.smash(x, z, r, src, dmg);
   }
   /** An explosion that only hurts foes. */
   blast(x, z, r, dmg, src, o = {}) {
@@ -357,6 +357,7 @@ export class Sim {
   roll(h, a) { h.run = { k: 'roll', t: this.sk(h, 'q').t, a, hit: [], seen: new Set() }; h.root = 0; }
   dig(h, a) { this.lose(h); h.run = { k: 'dig', t: this.sk(h, 'e').t, a, hit: [], seen: new Set() }; h.root = 0; h.untouch = .1; }
   drag(z, h, dt) { const dx = z.x - h.x, dz = z.z - h.z, d = hypot(dx, dz) || 1; if (d > 1.3) { const s = 3.7 * dt; this.move(h, dx / d * s + dz / d * s * .5, dz / d * s - dx / d * s * .5, h.r); } }
+  inside(x, z) { const M = this.M; return [clamp(x, CELL - M.hw, M.hw - CELL), clamp(z, CELL - M.hh, M.hh - CELL)]; }
   lob(h, kind, x, z, d) { const l = { id: this.uid++, kind, owner: h.id, x0: h.x, z0: h.z, x1: x, z1: z, t: 0, d }; this.lobs.push(l); this.ev('lob', { l: l.id, kind }); }
   plant(h, kind, x, z, hp, life) { const d = { id: this.uid++, kind, owner: h.id, x, z, yaw: h.yaw, hp: hp * (1 + GROW.hp * (h.lvl - 1)), t: 0, life, r: .5, cd: .5 }; this.decoys.push(d); this.ev('decoy', { i: d.id, kind, x, z, yaw: d.yaw, id: h.id }); }
   useItem(h, a, reach) {
@@ -365,7 +366,7 @@ export class Sim {
     else if (it === 'snare') { const [x, z] = reach(2.2); this.zone(h, 'snare', { x, z, r: 1.0, life: I.t }); this.ev('snare', { x, z, id: h.id }); }
     else if (it === 'boots') { h.haste = I.t; h.slowT = 0; h.root = 0; } else if (it === 'bark') { h.shield = I.hp; h.shieldT = I.t; this.ev('barkon', { id: h.id }); }
     else if (it === 'giant') { h.giant = I.t; const m = this.full(h); h.hp = min(m, h.hp + m - h.max); h.max = m; this.ev('giant', { id: h.id, on: true }); }
-    else if (it === 'comet') { const [x, z] = reach(I.range); this.zone(h, 'comet', { x, z, r: I.r, life: I.wait }); this.ev('comet', { x, z, r: I.r, d: I.wait }); }
+    else if (it === 'comet') { const [x, z] = this.inside(...reach(I.range)); this.zone(h, 'comet', { x, z, r: I.r, life: I.wait }); this.ev('comet', { x, z, r: I.r, d: I.wait, id: h.id }); }
     else if (it === 'flask') { this.heal(h, h.max); h.burnT = 0; this.ev('flask', { id: h.id }); }
     else if (it === 'cloak') { h.invis = I.t; h.reveal = 0; if (!this.lit(h)) this.lose(h); this.ev('vanish', { id: h.id, on: true, x: h.x, z: h.z }); }
     else if (it === 'fury') { h.fury = I.t; this.ev('fury', { id: h.id, on: true }); }
